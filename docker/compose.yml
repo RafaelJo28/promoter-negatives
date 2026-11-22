@@ -1,0 +1,29 @@
+# Untested on the school GPU servers. A local CPU rehearsal is described in docs/autonomous_decisions.md.
+# Usage from the repo root: docker compose -f docker/compose.yml up -d worker service status
+# Add --scale worker=N for N workers on one server. Results and the queue live in ./runs, data in ./data/processed.
+services:
+  worker:
+    build: {context: .., dockerfile: docker/Dockerfile}
+    image: promoter-negatives:latest
+    command: ["worker", "--runs", "/runs", "--arrays-dir", "/data"]
+    restart: unless-stopped
+    volumes: ["../runs:/runs", "../data/processed:/data:ro"]
+    # GPU servers: uncomment the block below and use a CUDA base image.
+    # deploy: {resources: {reservations: {devices: [{driver: nvidia, count: 1, capabilities: [gpu]}]}}}
+  service:
+    image: promoter-negatives:latest
+    command: ["serve", "--runs", "/runs", "--port", "8080"]
+    restart: unless-stopped
+    ports: ["8080:8080"]
+    volumes: ["../runs:/runs:ro"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+  status:
+    image: promoter-negatives:latest
+    command: ["status-page", "--runs", "/runs", "--port", "8081"]
+    restart: unless-stopped
+    ports: ["8081:8081"]
+    volumes: ["../runs:/runs:ro"]
