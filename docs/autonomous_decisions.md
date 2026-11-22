@@ -26,7 +26,7 @@ says what was decided, what else was possible, why, and what changing it costs.
 | 1.6 Recipe D selection | done: Tier 1 build 5,015 promoters, Tier 2 rebuild 12,754 |
 | 1.7 Check 1 on Recipe D | done: both builds Rejected (A34) |
 | 1.8 Coverage fallout | described, nothing regenerated (A35) |
-| 2.1, 2.2 explanation pipeline, CPU | see `docs/autonomous_decisions_phase2.md` |
+| 2.1, 2.2 explanation pipeline, CPU | ran end to end, **feasibility check 3 NOT met** (A38) |
 | 3.1 CNN and training script | done, tested |
 | 5.1 to 5.3 queue, monitoring, service | done, tested on CPU, not on GPU servers |
 | 3.2 to 3.5, 4.1, 5.4 | not attempted (GPU, L2) |
@@ -53,7 +53,7 @@ genome has few windows as GC- and CpG-rich as promoters and more than 1,000 lett
 Decision (the escalation D4 already allowed): overlapping windows every 100 letters, kept only if some real
 promoter is within 0.35 SD on all 12 values on at least one strand. Result 4,866,902 windows.
 Why 100: finer strides give nearly identical windows inside one GC-rich region, and selection forbids
-overlaps, so the gain is small. Why the filter: an unfiltered stride-100 pool is 31 M windows and its
+overlaps, so I expected the gain to be small (an expectation, not measured). Why the filter: an unfiltered stride-100 pool is 31 M windows and its
 KD-trees would not fit in 8 GB.
 Alternative not taken: stride 20 (about 5 times the windows, memory too high without a smarter index).
 Cost to change: 4 minutes to rebuild at another stride.
@@ -226,3 +226,22 @@ The shuffle-artifact control shuffles the Tier 2 Recipe D windows, not random ge
 closest to promoter composition, so the control answers the question that matters for the C-versus-D fingerprint.
 Motif survival is the share of windows with an exact consensus word (TATAAA, GGGCGG, CCAAT, CACGTG, TGACGTCA, CCGGAA,
 GCGCATGCGC, AAGATGGCG) on either strand. That list is my choice, not JASPAR-derived.
+
+### A38. Phase 2 outcome: the explanation pipeline runs, but check 3 is not met (steps 2.1, 2.2)
+Run by a forked session, details in `docs/autonomous_decisions_phase2.md` (P1 to P13). A tiny CNN separates real promoters
+from Recipe C at test AUROC 0.968, and the label-shuffled null model sits at 0.478. ISM, MoDISco and Tomtom run end to end.
+Under the TBP criterion fixed before looking (top 3 hit, q at most 0.1, median position -40 to -20, at least half the
+seqlets from TATA promoters), TBP was not recovered: best rank 215 of 1,019 at q 1.0. The null model gave more patterns
+than the real one (26 against 11) and its Tomtom hits were just as significant, so pattern count and q-value do not
+separate real from null. ISM scale does (mean |score| 0.121 against 0.035).
+Five post-hoc variants were run and are labelled exploratory. The closest, TATA promoters only with a shorter seqlet
+window and looser FDR, put TBP at rank 13, q 0.218, median position -20.0. It does not count as a pass.
+Probable causes: a weak TATA response in a tiny CNN (TATAAA written at -30 moves the logit by only +0.17), a TATA label
+that is not a clean motif label (116 of 604 TATA promoters hold a strict TATAWAW at -50 to -15), and half the ISM set.
+Proposal response to a failed check 3 (Ch. VII): report the explanation limits and, if justified, rely on the secondary
+map-correlation analysis. I did not tune further, because every extra variant after a fail weakens the check.
+Not tried: a larger or longer-trained network, the full 2,000 promoters, ISM on promoters with a strict TATA match.
+
+### A39. Phase 2 files committed with the rest
+The fork's code, log and `requirements-explain.txt` are committed as they stand. `requirements-explain.txt` does not list
+`pytest` 9.2.0, which I added to `.venv-explain` afterwards (A33).
