@@ -8,9 +8,22 @@ neighbouring-letter-pair counts and the first and last letter of the block. The 
 from collections import defaultdict
 
 def block_bounds(length, block_size=100):
+    """Block edges that pair up exactly into the three matching zones.
+
+    The leftover letters go to the middle block rather than the last one, so that
+    every zone boundary is also a block boundary. That is what keeps pair counts
+    inside a zone identical to the source apart from its single block junction.
+    For length 601 and block_size 100 this gives the six blocks of the proposal:
+    0-100, 100-200, 200-300, 300-401, 401-501, 501-601.
+    """
     n_blocks = max(1, length // block_size)
-    bounds = [(i * block_size, (i + 1) * block_size) for i in range(n_blocks)]
-    bounds[-1] = (bounds[-1][0], length)  # last block takes the remainder
+    middle = n_blocks // 2
+    remainder = length - n_blocks * block_size
+    bounds, start = [], 0
+    for i in range(n_blocks):
+        size = block_size + (remainder if i == middle else 0)
+        bounds.append((start, start + size))
+        start += size
     return bounds
 
 def _reaches(v, last, last_exit):

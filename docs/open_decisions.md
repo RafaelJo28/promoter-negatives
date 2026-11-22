@@ -1,0 +1,214 @@
+# Decisions before Recipe D is built
+
+Decided 2026-11-22 by Nicholas. Not yet reviewed by Jovanney or the supervisors.
+Chapter VII of the proposal requires a written plan fixing these items before any
+Recipe D results exist. This is that plan.
+
+Fold the agreed values into `decision_rules.md` and tag `rules-frozen`.
+
+---
+
+## D1. Which matching protocol governs — AGREED: the proposal
+
+`decision_rules.md` is rewritten to match proposal Chapter V C:
+
+| | Value to implement |
+|---|---|
+| Features matched | G, C, CpG, repeat separately, full window + 3 zones (16 values) |
+| Pairing | nearest neighbour on 12 standardized zone values |
+| Caliper | 0.20 SD (Tier 1), 0.35 SD (Tier 2) |
+| Acceptance | two-tier table: Tier 1 / Tier 2 / narrowed claim / rejected |
+| SMD limit | <= 0.05 target, <= 0.10 fallback |
+| KS limit | <= 0.04 target, <= 0.08 fallback |
+| GC strata | quartiles, <= 0.10 target, <= 0.20 fallback, top decile reported separately |
+| Dinucleotides | 64 values, <= 0.10 target, <= 0.20 fallback (audited, not matched) |
+| Composition classifier | <= 0.52 target, <= 0.55 fallback |
+| Coverage | >= 90% overall and >= 70% per GC quartile (Tier 1); >= 70% / >= 50% (Tier 2) |
+| On failure | rebuild once at Tier 2, then narrow the claim or reject |
+
+Matching order: promoters with the fewest candidates are matched first. No
+candidate window is used twice.
+
+---
+
+## D2. TSS exclusion source — AGREED: EPDnew + GENCODE
+
+Recipe D candidates must be at least 1,000 letters from any known TSS.
+
+- EPDnew part uses the full 29,598-row BED, not the 29,597-row split file.
+- GENCODE part uses transcript start sites from the current GENCODE human
+  annotation, both strands.
+
+Rationale: EPDnew carries roughly one curated promoter per gene and omits
+alternative start sites. EPDnew-only exclusion leaves real but unannotated
+promoters in the candidate pool, which would be sampled as negatives.
+
+Fallback if the supervisors object to the extra data source: EPDnew only, with
+the gap named as a limitation.
+
+---
+
+## D3. Split assignment — AGREED: inherit
+
+Each Recipe D window takes the split of the promoter it was matched to. The
+one-to-one pairing yields the 64/16/20 proportions automatically and keeps the
+paired-drop rule coherent.
+
+---
+
+## D4. Candidate pool — AGREED: fixed non-overlapping tiling
+
+hg38 cut into fixed, non-overlapping 601-letter pieces. About 4.6M candidates
+before filtering. Deterministic, and the proposal's non-overlap requirement holds
+by construction.
+
+Drop candidates that contain N. Keep the soft-mask (lowercase) case.
+
+Store only the 12 feature values per candidate, never the sequences (~220 MB).
+Disk is at 99%, so this matters.
+
+Escalation if a GC quartile is short of candidates: overlapping tiling at a
+smaller stride with non-overlap enforced at selection time. Decided during the
+pilot, not after seeing match quality.
+
+---
+
+## D5. Extended `check_matching.py` — AGREED: Nicholas writes it
+
+Current code implements the draft rules. It needs: G and C separately, quartiles
+instead of quintiles, 64 dinucleotide SMDs, KS 0.04/0.08, composition classifier
+with 50-letter profile bins at 0.52/0.55, coverage criterion, and Tier 1 / Tier 2
+verdicts.
+
+Recipe C must be re-checked under the new limits once this lands.
+
+---
+
+## D6. Scope of the three unassigned items — AGREED, revisitable
+
+- Jovanney: Tomtom-to-JASPAR-family mapping (it feeds his similarity matrix).
+- Nicholas: CNN model and training script, fingerprint and label-shuffle controls.
+
+Nicholas noted this can be readjusted later.
+
+---
+
+## D7. Pin `requirements.txt` — AGREED
+
+Verified working on Python 3.11.14:
+
+```
+numpy==2.4.6
+scipy==1.17.1
+pandas==3.1.1
+scikit-learn==1.9.1
+pyfaidx==0.9.2.2
+matplotlib==3.11.2
+pytest==9.2.0
+PyYAML==6.0.3
+```
+
+---
+
+## D8. Fingerprint threshold wording — AGREED: write it before the freeze
+
+`decision_rules.md` section 4 says a C-vs-D AUROC above 0.55 means "leftover
+mismatch". A trinucleotide logistic regression already separates real promoters
+from Recipe C at test AUROC 0.869, so the fingerprint CNNs are very likely to
+exceed 0.55 on the shuffled-versus-natural difference alone.
+
+What the report says when that happens is decided before the freeze, not after.
+
+Two measurements separate shuffle artifact from real promoter signal:
+1. Trinucleotide AUROC for real vs D (no shuffle involved, so the remainder is
+   promoter signal).
+2. Trinucleotide AUROC for non-promoter genome windows vs the same windows put
+   through Recipe C (no promoters involved, so the result is pure artifact).
+
+---
+
+## D9. The one N window — AGREED
+
+The BED has 29,598 rows; one window contains N and is dropped, leaving 29,597.
+The two files serve different purposes and must not be swapped:
+
+- **TSS exclusion zones:** all 29,598 BED rows. A dropped promoter is still a
+  real TSS that negatives must stay away from.
+- **Pairing and splits:** the 29,597 rows of `splits/human_split_v1.csv`.
+
+The Recipe D code asserts both counts so they cannot be confused silently.
+
+---
+
+## Settled earlier
+
+- **Data:** hg38 (md5 `1c9dcadd…`), EPDnew BED, 7 Hadad CSVs downloaded and verified.
+- **Python:** 3.11.14 with the versions above. `pytest tests -q` gives 29 passed.
+- **Recipe C stays a two-letter shuffle.** A three-letter variant is generated
+  once as a side measurement (four-letter AUROC, surviving motif counts), with no
+  CNN training.
+- **Pilot and freeze (proposal Ch. V C) is Nicholas's.** Yardstick from two random
+  halves of the real promoters, candidate counts per GC quartile, and the
+  sensitivity check against a set deliberately shifted by 0.20 SD.
+
+---
+
+# Audit: where the code departs from the proposal
+
+Checked 2026-11-22 against the proposal text. No `docs/deviations.md` exists,
+although `decision_rules.md` refers to it twice, so none of these were logged.
+
+## Scope, not disagreement
+
+`decision_rules.md` is headed "DRAFT v0, not frozen", all four matching
+tolerances in `configs/config.yaml` are still `null`, and Recipe D was never
+assigned to Jovanney. The simplifications below are a first draft covering the
+part that existed (Recipe C), not a considered departure.
+
+| Departure | Proposal | Code / draft rules | Verdict |
+|---|---|---|---|
+| G and C combined into one GC value | G and C matched separately (16 values) | `features.py` computes `gc` only | Draft scope. Must be fixed for D1: a G/C skew is invisible to a combined value. |
+| GC strata | quartiles, top decile separate | `metrics.py` `N_BINS = 5` (quintiles) | Draft scope. Fix with D5. |
+| Stratum limit | <= 0.10, doubled because strata are noisier | `check_matching.py` applies the overall 0.05 to stratum values too | Draft scope, and **stricter than the proposal**. Recipe C passed anyway (worst 0.0001); Recipe D would likely fail a limit the proposal never set. |
+| KS limit | 0.04 target / 0.08 fallback | flat 0.05 | Draft scope. |
+| Composition classifier | 0.52 target / 0.55 fallback | flat 0.55 | Draft encodes the fallback tier only. |
+| Coverage criterion | >= 90% / >= 70% | absent | Correct omission: coverage is 100% by construction for Recipe C, and only meaningful for D. |
+| Failure response | rebuild once at Tier 2, then narrow or reject | widen calipers 1.5x, at most twice | Draft scope. Replaced by D1. |
+
+## Probable implementation slip
+
+**Recipe C block boundaries.** This one is not scope, and it corrects what was
+said earlier in the session.
+
+- Proposal: blocks 1-100, 101-200, 201-300, **301-401, 402-501**, 502-601.
+- Code `block_bounds(601, 100)`: `(0,100) (100,200) (200,300) (300,400)
+  (400,500) (500,601)`, that is 1-100 … 301-400, 401-500, **501-601**.
+
+The proposal's boundaries are not arbitrary. Zones are 1-200, 201-401, 402-601,
+so the proposal's six blocks pair up into exactly three zones, which is what
+makes its claim true that "pair counts in a zone can differ from the source only
+at the one junction between its two blocks".
+
+The code puts the leftover letter in the last block instead (a generic
+"remainder goes last" rule), so the blocks no longer line up with the zones.
+Zone 2 then spans two whole blocks plus one letter of a third, giving it two
+internal junctions rather than one.
+
+**Consequence is small.** The Eulerian shuffle preserves each block's first and
+last letter and all letter counts within a block, so zone letter composition is
+still exact. `recipe_c_report.json` confirms this: every zone GC difference is
+0.0. Only the per-zone pair counts are slightly freer than the proposal states.
+
+**Recommendation:** change `block_bounds` to match the proposal, regenerate
+Recipe C, re-run Check 1. The shuffle is seeded per promoter, so regeneration is
+deterministic and takes about two minutes. Alternatively correct the proposal
+text, which is cheaper but weakens its stated guarantee. Either way, log it in
+`docs/deviations.md`.
+
+## Not deviations
+
+Checked and consistent with the proposal: the Eulerian shuffle algorithm,
+the 64/16/20 split with grouping of identical and overlapping windows, the
+permutation count of 92,378 for 10 runs per recipe, the delta formula
+(0.5 x within-recipe SD, clipped to [0.03, 0.10]), and the AUROC gate of 0.80
+with at least 8 eligible runs per recipe.
