@@ -140,6 +140,22 @@ The Recipe D code asserts both counts so they cannot be confused silently.
 
 ---
 
+## D10 to D14. Agreed in conversation on 2026-11-22, written down here on 2026-11-23
+
+Source: the session handoff. D15 and D16 were also agreed that day, but their content is not in the handoff
+and is not recorded anywhere. Nicholas to restate them.
+
+- **D10.** Recipe C stays a two-letter shuffle. A three-letter variant is generated once as a side
+  measurement (four-letter AUROC, surviving motifs), with no CNN training.
+- **D11.** GENCODE v50 part of the exclusion uses every transcript biotype.
+- **D12.** Only the 24 main chromosomes (chr1-22, X, Y) are tiled. They hold 96.23% of the bases, and the alt
+  contigs have zero GENCODE annotation, so real promoters there could not be excluded.
+- **D13.** Both strands contribute candidates. A window and its reverse complement are different candidates.
+- **D14.** No part of a candidate window may lie within 1,000 letters of any TSS, which blocks window
+  centres within 1,300 letters of a TSS.
+
+---
+
 ## Settled earlier
 
 - **Data:** hg38 (md5 `1c9dcadd…`), EPDnew BED, 7 Hadad CSVs downloaded and verified.

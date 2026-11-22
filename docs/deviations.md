@@ -111,3 +111,61 @@ construction.
 **Decision:** the proposal governs. `decision_rules.md` and
 `scripts/check_matching.py` are rewritten to the proposal's protocol before the
 `rules-frozen` tag.
+
+---
+
+## 6. Recipe D candidate pool uses overlapping windows
+
+**Proposal:** Ch. V B, candidate windows "do not overlap one another".
+
+**What happened:** a non-overlapping tiling of the 24 main chromosomes left 4,330,455 usable windows. In the pilot
+only 10.6% of promoters had any candidate inside the 0.20 SD caliper (0.0% in the top GC quartile) and 33.7% inside
+0.35 SD. This is the shortage `docs/open_decisions.md` D4 foresaw.
+
+**Decision:** the escalation D4 allowed. Candidates are windows starting every 100 letters, kept only if some real
+promoter is within 0.35 SD on all 12 values on one strand (4,866,902 windows). Chosen windows still never overlap,
+which is what Ch. V A requires ("Recipe D windows will not overlap"). Coverage stayed far below the minimum, so
+this did not remove the shortage.
+
+**Date:** 2026-11-23, autonomous run (`docs/autonomous_decisions.md` A4).
+
+---
+
+## 7. Standardizing SD, strata SD and the composition classifier
+
+**Proposal:** Ch. V C and Ch. VI D define the SMD with the SD of the real promoters, and the classifier "with 50-base
+bins" and an "upper 95% confidence bound".
+
+**What the old code did:** a pooled SD of both sets, GC quintiles, a flat 0.55 limit.
+
+**Decision:** the new check follows the proposal. Choices the proposal leaves open: strata use the real SD inside the
+stratum, the classifier uses 12 bins of exactly 50 letters, is scored on validation and test together, and its upper
+bound is the 97.5th percentile of 1,000 bootstrap resamples. Details in `docs/autonomous_decisions.md` A6 to A12.
+
+**Date:** 2026-11-23, autonomous run.
+
+---
+
+## 8. Pilot raised two Tier 1 limits
+
+**Proposal:** Ch. V C, a limit smaller than the pilot yardstick is raised to the yardstick, rounded up to 0.01.
+
+**What happened:** the 95th percentile of the worst value between two random halves of the train promoters was 0.105
+for GC-strata SMD and 0.523 for the composition classifier bound. Tier 1 strata limit 0.10 became 0.11 and Tier 1
+classifier limit 0.52 became 0.53. This is the rule working as written, not a departure, and is listed here so it is
+reported. Halves of the train split are smaller than the final comparison, so the yardstick is conservative.
+
+**Date:** 2026-11-23, autonomous run (`docs/autonomous_decisions.md` A16).
+
+---
+
+## 9. Composition classifier is not graded for Recipe C
+
+**Proposal:** Ch. V C lists the classifier as a Recipe D criterion and says the same classifier on Recipe C "is
+reported for comparison".
+
+**Result:** real versus Recipe C gives held-out AUROC 0.586 (upper bound 0.594) because shuffling inside 100-letter
+blocks changes the 50-letter G, C and CpG profile. Recipe C reaches Tier 1 on every graded criterion. Reported, not graded.
+
+**Date:** 2026-11-23, autonomous run (`docs/autonomous_decisions.md` A10, A14).
+

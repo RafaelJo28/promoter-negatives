@@ -1,78 +1,88 @@
-"""Check 1 report: how well does a negative set match the real promoters?
+"""Check 1 report: how well does a negative set match the real promoters? (proposal Ch. V C)
 
 Usage: python scripts/check_matching.py --neg data/processed/recipe_c_v1.csv --name C
-Reads:  data/processed/human_positive_split_v1.csv and the negative CSV
-        (columns neg_id, split, seq)
+       python scripts/check_matching.py --neg data/processed/recipe_d_v1.csv --name D \
+              --reference data/processed/recipe_c_v1.csv
+Reads:  configs/config.yaml (matching.limits), splits/human_split_v1.csv, hg38, and the negative CSV(s)
+        (columns source_promoter, split, seq)
 Writes: data/processed/check1_<name>.json
-Thresholds are the DRAFT values in recipes/metrics.py (not frozen until approved).
+The verdict is Tier 1, Tier 2, Narrowed claim or Rejected. A promoter without a negative counts against
+coverage and is left out of the comparison. --reference adds the C-versus-D criterion.
+Recipe C is run with --report-classifier-only: its composition classifier is reported, not graded.
 """
 import argparse
 import json
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from recipes import metrics as M  # noqa: E402
+from recipes.matching import evaluate_negative_set  # noqa: E402
 from recipes.windows import load_real_windows  # noqa: E402
+
+NEG_COLUMNS = ["source_promoter", "split", "seq"]
+
+
+def load_limits():
+    cfg = yaml.safe_load(open(ROOT / "configs" / "config.yaml"))
+    return {name: (pair["tier1"], pair["tier2"]) for name, pair in cfg["matching"]["limits"].items()}
+
+
+def trinucleotide_auroc(real_all, neg):
+    """Reported, not graded: logistic regression on 64 trinucleotide frequencies, train to test."""
+    real = real_all[real_all["epd_name"].isin(neg["source_promoter"])]
+    seqs = list(real["seq"]) + list(neg["seq"])
+    y = [1] * len(real) + [0] * len(neg)
+    split = list(real["split"]) + list(neg["split"])
+    return M.lr_auroc(M.kmer_table(seqs, M.TRINUCS), pd.Series(y).to_numpy(), split)
+
+
+def print_summary(name, result, trinuc):
+    print(f"\nrecipe {name}: real promoters covered {result['n_real_covered']}/{result['n_real_all']}   negatives {result['n_neg']}")
+    print("coverage:", {k: round(v, 3) for k, v in result["coverage"].items()})
+    print("\ncriterion                 worst tier   worst value   where")
+    for criterion, w in result["criteria"].items():
+        print(f"  {criterion:24s} {w['worst_tier']:>3}      {w['worst_value']:>10.4f}   {w['worst_name']}")
+    clf = result["classifier"]
+    print(f"\ncomposition classifier (held-out): AUROC {clf['auroc']:.4f}, upper 95% bound {clf['auroc_upper_95']:.4f}")
+    if result["classifier_vs_reference"]:
+        ref = result["classifier_vs_reference"]
+        print(f"  same classifier, real vs reference set: AUROC {ref['auroc']:.4f}, upper {ref['auroc_upper_95']:.4f}")
+    print(f"trinucleotide logistic regression (reported only): test AUROC {trinuc['test']:.4f}")
+    print(f"\nflagged beyond Tier 2 on the first six criteria: {result['flagged_beyond_tier2']}")
+    print(f"VERDICT: {result['verdict']}")
+
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--neg", required=True)
     ap.add_argument("--name", required=True)
+    ap.add_argument("--reference", default=None)
+    ap.add_argument("--n-boot", type=int, default=1000)
+    ap.add_argument("--report-classifier-only", action="store_true",
+                    help="do not grade the composition classifier (the proposal grades it for Recipe D only)")
     args = ap.parse_args()
 
-    real = load_real_windows(ROOT)[["epd_name", "split", "seq"]]
-    assert real["seq"].str.contains("[acgt]").any(), "real windows lost their case"
-    neg = pd.read_csv(ROOT / args.neg, usecols=["neg_id", "split", "seq"])
-    print(f"real promoters: {len(real)}   negatives ({args.name}): {len(neg)}")
+    real_all = load_real_windows(ROOT)[["epd_name", "split", "seq"]]
+    assert real_all["seq"].str.contains("[acgt]").any(), "real windows lost their case"
+    neg = pd.read_csv(ROOT / args.neg, usecols=NEG_COLUMNS)
+    reference = pd.read_csv(ROOT / args.reference, usecols=NEG_COLUMNS) if args.reference else None
 
-    fr = M.feature_table(real["seq"])
-    fn = M.feature_table(neg["seq"])
-    matching = M.compare_features(fr, fn)
-    worst_smd = max(matching.items(), key=lambda kv: abs(kv[1]["smd"]))
-    worst_ks = max(matching.items(), key=lambda kv: kv[1]["ks"])
-    match_pass = all(abs(v["smd"]) <= M.SMD_MAX and v["ks"] <= M.KS_MAX for v in matching.values())
-
-    y = np.r_[np.ones(len(real)), np.zeros(len(neg))]
-    split = np.r_[real["split"].to_numpy(), neg["split"].to_numpy()]
-    seqs = list(real["seq"]) + list(neg["seq"])
-    X_gc = np.vstack([fr[["gc", "cpg"]].to_numpy(), fn[["gc", "cpg"]].to_numpy()])
-
-    controls = {"gc_cpg": M.lr_auroc(X_gc, y, split)}
-    controls["pairs16"] = M.lr_auroc(M.kmer_table(seqs, M.DINUCS), y, split)
-    controls["trinuc64_extra"] = M.lr_auroc(M.kmer_table(seqs, M.TRINUCS), y, split)
-
-    gc_ok = controls["gc_cpg"]["test"] <= M.AUROC_MAX
-    pairs_ok = controls["pairs16"]["test"] <= M.AUROC_MAX
-    check1_pass = bool(match_pass and gc_ok and (pairs_ok if args.name == "C" else True))
-
-    result = {
-        "name": args.name,
-        "n_real": int(len(real)),
-        "n_neg": int(len(neg)),
-        "thresholds": {"smd_max": M.SMD_MAX, "ks_max": M.KS_MAX, "auroc_max": M.AUROC_MAX},
-        "matching": matching,
-        "match_pass": bool(match_pass),
-        "controls_auroc": controls,
-        "check1_pass_draft": check1_pass,
-    }
+    result = evaluate_negative_set(real_all, neg, load_limits(), reference_neg=reference, n_boot=args.n_boot,
+                                 grade_classifier=not args.report_classifier_only)
+    trinuc = trinucleotide_auroc(real_all, neg)
+    result["trinucleotide_logistic_auroc"] = trinuc
+    result["name"] = args.name
     out_path = ROOT / "data" / "processed" / f"check1_{args.name}.json"
-    with open(out_path, "w") as fh:
-        json.dump(result, fh, indent=2)
-
-    print(f"\nmatching: {len(matching)} comparisons, pass={match_pass}")
-    print(f"  worst |SMD| = {abs(worst_smd[1]['smd']):.4f}  ({worst_smd[0]})")
-    print(f"  worst KS    = {worst_ks[1]['ks']:.4f}  ({worst_ks[0]})")
-    print("\ncontrol AUROCs (logistic regression, real vs negatives):")
-    for name, v in controls.items():
-        print(f"  {name:16s} train {v['train']:.3f}  val {v['val']:.3f}  test {v['test']:.3f}")
-    print(f"\nCHECK 1 (draft thresholds): {'PASS' if check1_pass else 'FAIL'}")
+    out_path.write_text(json.dumps(result, indent=2))
+    print_summary(args.name, result, trinuc)
     print(f"full details: {out_path}")
+
 
 if __name__ == "__main__":
     main()

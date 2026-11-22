@@ -16,9 +16,11 @@ How negative-example construction (Recipe C: pair-preserving block shuffle vs Re
 - splits: tracked split assignment (no sequences)
 
 ## Folder ownership
-- recipes/ (Recipe C): TBD
-- recipes/ (Recipe D): TBD
-- models/, explain/, stats/: TBD
+- recipes/ (Recipe C): Jovanney
+- recipes/ (Recipe D, candidate pool, matching check): Nicholas
+- models/ (CNN, fingerprint and label-shuffle controls): Nicholas
+- explain/ (ISM, TF-MoDISco, Tomtom runs): Nicholas. The Tomtom-to-JASPAR-family mapping: Jovanney
+- stats/: Jovanney
 
 ## Rules
 - Matching limits, the AUROC gate, the fingerprint threshold and the equivalence margin are frozen in docs/decision_rules.md BEFORE any results are generated.
