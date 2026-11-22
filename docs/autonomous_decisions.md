@@ -29,7 +29,11 @@ says what was decided, what else was possible, why, and what changing it costs.
 | 2.1, 2.2 explanation pipeline, CPU | ran end to end, **feasibility check 3 NOT met** (A38) |
 | 3.1 CNN and training script | done, tested |
 | 5.1 to 5.3 queue, monitoring, service | done, tested on CPU, not on GPU servers |
-| 3.2 to 3.5, 4.1, 5.4 | not attempted (GPU, L2) |
+| 3.2, 3.3, 3.5, 4.1, 5.4 | not attempted (GPU, L2). 3.4 cannot happen before 3.2 and 3.3 |
+| 4.2 MoDISco and Tomtom per run | code exists from Phase 2 (`explain/motif_discovery.py`), not wired as a queue stage |
+| 4.3 JSON per run for Jovanney | not done: the agreed format is not in the repo and the family mapping is Jovanney's (D6) |
+| 6 Write-up | first draft of the Recipe D, controls, ethics and limits sections, two figures. Release and later sections wait for results |
+| Container rehearsal (dry run of check 5, CPU, synthetic data) | see A41 |
 
 ## Decisions
 
@@ -245,3 +249,34 @@ Not tried: a larger or longer-trained network, the full 2,000 promoters, ISM on 
 ### A39. Phase 2 files committed with the rest
 The fork's code, log and `requirements-explain.txt` are committed as they stand. `requirements-explain.txt` does not list
 `pytest` 9.2.0, which I added to `.venv-explain` afterwards (A33).
+
+### A40. What would rescue Recipe D? A read-only check, nothing changed (decision support for Nicholas)
+`scripts/analysis_exclusion_counterfactual.py` rebuilds the pool under a weaker TSS rule and runs the same greedy selection on
+all 29,597 promoters. Coverage by GC quartile (Q1 / Q2 / Q3 / Q4):
+
+| TSS rule | Tier 1 caliper, overall | Tier 2 caliper, overall |
+|---|---|---|
+| Current: EPDnew + GENCODE, 1,000 letters | 16.9% (52.6 / 12.2 / 3.2 / 0.1) | 43.1% (88.6 / 52.3 / 26.1 / 6.0) |
+| EPDnew only (the D2 fallback) | 18.4% (54.5 / 14.5 / 4.6 / 0.4) | 51.4% (90.1 / 61.4 / 40.0 / 14.7) |
+| No exclusion at all (a ceiling, not a valid rule) | 32.5% (63.6 / 29.7 / 20.8 / 16.1) | 72.4% (94.0 / 78.5 / 67.5 / 50.1) |
+
+Reading: the TSS rule is not the main cause. Dropping GENCODE helps a little. Only removing the exclusion entirely, which lets
+real promoters in as "negatives", reaches the Tier 2 coverage minimum (72.4% overall, Q4 50.1%), and Tier 1 stays out of reach
+(32.5%). Coverage is also not the only failure: in the covered set the dinucleotide and composition-classifier criteria fail
+too (A34), and those would not improve by covering more promoters.
+
+### A41. Container rehearsal on this Mac (dry run of feasibility check 5, CPU, synthetic data)
+`docker/rehearse_fault_tolerance.sh` passed end to end. It is a rehearsal, not the check: the check needs the school servers
+and real runs.
+- A worker container was killed after epoch 2 of a run. After the stalled job was requeued, a second worker resumed it from its
+  checkpoint with the same seed (1 resume, valid marker file, 2 attempts recorded).
+- The service container loaded both served runs (median rule), answered a 601-letter request with both ISM maps in 0.9 to 1.4 s on
+  the CPU, and rejected a 4-letter sequence with HTTP 400.
+- Finding for the check's wording: with `restart: unless-stopped`, a container stopped by hand (`docker stop`, `docker kill`) is
+  NOT restarted, only a crash is. Killing the service process inside the container (restart count 1, healthy again within 5 s)
+  confirmed the policy works. The proposal says "stop the service container and confirm that it restarts", which a plain stop
+  would fail, so the check should simulate a crash or restart the server.
+- Setup trouble, no effect on the result: the first three image builds failed on slow package downloads (`pip` read timeouts
+  over about 24 minutes), so the Dockerfile now sets `--default-timeout=120 --retries 10`. The Docker VM has 4 GB of memory.
+- Added `init: true` to the compose services. The worker container was killed with `docker kill`, so the 30-minute stall rule
+  was bypassed by calling the requeue directly.

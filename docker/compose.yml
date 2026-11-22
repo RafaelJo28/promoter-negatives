@@ -1,4 +1,5 @@
-# Untested on the school GPU servers. A local CPU rehearsal is described in docs/autonomous_decisions.md.
+# Untested on the school GPU servers. Note: `unless-stopped` restarts a crashed container, not one stopped by hand with
+# `docker stop` or `docker kill`. Feasibility check 5 must simulate a crash (docker/rehearse_fault_tolerance.sh shows how). A local CPU rehearsal is described in docs/autonomous_decisions.md.
 # Usage from the repo root: docker compose -f docker/compose.yml up -d worker service status
 # Add --scale worker=N for N workers on one server. Results and the queue live in ./runs, data in ./data/processed.
 services:
@@ -7,6 +8,7 @@ services:
     image: promoter-negatives:latest
     command: ["worker", "--runs", "/runs", "--arrays-dir", "/data"]
     restart: unless-stopped
+    init: true
     volumes: ["../runs:/runs", "../data/processed:/data:ro"]
     # GPU servers: uncomment the block below and use a CUDA base image.
     # deploy: {resources: {reservations: {devices: [{driver: nvidia, count: 1, capabilities: [gpu]}]}}}
@@ -14,6 +16,7 @@ services:
     image: promoter-negatives:latest
     command: ["serve", "--runs", "/runs", "--port", "8080"]
     restart: unless-stopped
+    init: true
     ports: ["8080:8080"]
     volumes: ["../runs:/runs:ro"]
     healthcheck:

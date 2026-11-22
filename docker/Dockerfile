@@ -5,7 +5,7 @@ ARG BASE_IMAGE=python:3.11-slim
 FROM ${BASE_IMAGE}
 WORKDIR /app
 COPY docker/requirements-container.txt /app/requirements-container.txt
-RUN pip install --no-cache-dir -r requirements-container.txt
+RUN pip install --no-cache-dir --default-timeout=120 --retries 10 -r requirements-container.txt
 COPY configs /app/configs
 COPY models /app/models
 COPY pipeline /app/pipeline
