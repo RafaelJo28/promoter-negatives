@@ -23,7 +23,13 @@ says what was decided, what else was possible, why, and what changing it costs.
 | 1.3 Extended check, Recipe C re-checked | done, Recipe C = Tier 1 |
 | 1.4 Pilot | done: coverage too low, see A20 |
 | 1.5 Freeze | done locally (commit and tag `rules-frozen`, not pushed) |
-| 1.6 to 1.8 Recipe D build, check, fallout | next |
+| 1.6 Recipe D selection | done: Tier 1 build 5,015 promoters, Tier 2 rebuild 12,754 |
+| 1.7 Check 1 on Recipe D | done: both builds Rejected (A34) |
+| 1.8 Coverage fallout | described, nothing regenerated (A35) |
+| 2.1, 2.2 explanation pipeline, CPU | see `docs/autonomous_decisions_phase2.md` |
+| 3.1 CNN and training script | done, tested |
+| 5.1 to 5.3 queue, monitoring, service | done, tested on CPU, not on GPU servers |
+| 3.2 to 3.5, 4.1, 5.4 | not attempted (GPU, L2) |
 
 ## Decisions
 
@@ -149,3 +155,74 @@ Copied from the handoff. D15 and D16 are missing from the handoff and are not re
 ### A25. README ownership lines filled in from D6
 Recipe C and stats: Jovanney. Recipe D, models, explain runs: Nicholas. Tomtom-to-family mapping: Jovanney. D6 is marked
 revisitable, so this is a one-line edit if the split changes.
+
+### A26. Full-run CNN architecture (step 3.1)
+Three convolution blocks (64, 128, 128 channels, kernels 15, 9, 7) with batch norm and ReLU, max pooling of 4 after
+the first two, then global max and mean over positions, dropout 0.3 and one logit. About 150k parameters. The proposal
+fixes no architecture, only the crops (561 letters, random shifts up to 20, fixed centre crop at evaluation).
+Alternatives: a DeepSTARR-style or a dilated network, more depth. Cost to change: edit `models/cnn.py`, before the
+Phase 3 pilot only, because the architecture freezes at step 3.4.
+
+### A27. Training protocol (step 3.1)
+Adam, learning rate 1e-3, weight decay 1e-4, batch 256, at most 30 epochs, stop after 5 epochs without a better
+validation AUROC, keep the best epoch, score the test split once at the end. No reverse-complement augmentation, so
+strand-specific signals such as the TATA box position stay learnable (same reasoning as Phase 2). The label-shuffled null
+model shuffles training labels only and follows the identical protocol.
+
+### A28. Checkpoints, marker file and resume (steps 3.1, 5.1)
+A checkpoint after every epoch holds weights, optimizer, best weights, progress and the numpy and torch random-number
+states. The marker file lists SHA-256 checksums of `model.pt` and `result.json` and is written last, atomically. A test
+shows that an interrupted CPU run, resumed from its checkpoint, reproduces the loss and validation AUROC of an
+uninterrupted run exactly. GPU runs can differ slightly, as the proposal already says.
+
+### A29. Job queue is one SQLite file (step 5.1)
+No Redis or Celery: nothing to install on the school servers and the queue survives a restart. Rules from the
+proposal: Recipe C and D jobs alternate in the queue (fingerprint and null jobs follow), 30 minutes without a heartbeat
+returns a job to the queue, three attempts at most, only the first attempt to finish counts. Limit: SQLite on a
+network share can lock badly, so every worker must reach the file through the same host. If the three servers share
+no storage, the queue file must live on one server and workers on the others cannot reach it. Cost to change: swap
+`pipeline/jobqueue.py` for an HTTP queue.
+
+### A30. Monitoring is text plus a small web page (step 5.2)
+Job rows already carry every field the proposal lists. GPU use and memory come from `nvidia-smi` when present, free disk
+from the operating system, sampled by `run_pipeline.py sample` (to be run from a timer). The status page is the standard
+library HTTP server, not a framework.
+
+### A31. Model service (step 5.3)
+Standard library HTTP server, no web framework. `/score` takes 601 letters of A, C, G, T (lowercase accepted, anything else
+is a 400) and returns, for the Recipe C and D served runs, the promoter probability, the logit and 561 ISM values.
+ISM is the signed mean decrease of the logit, the same definition as the Phase 2 batch code. If the preferred device
+fails with a runtime error, the same computation runs on the CPU. Served runs follow the median rule. Tested: the ISM matches
+a one-position-at-a-time loop, bad input is rejected, ties go to the lower seed.
+
+### A32. Containers are written but not run on a GPU server (steps 5.1, 5.2)
+`docker/Dockerfile`, `docker/requirements-container.txt` and `docker/compose.yml`: one image for worker, status page and
+service, restart policy `unless-stopped`, a health check on the service. The GPU block is commented out and the image
+pins the CPU torch wheel. Nothing here was tested on the school servers.
+
+### A33. `pytest` installed into `.venv-explain` (for the torch tests)
+Version 9.2.0, the same as Phase 1. The torch tests (`tests/test_cnn_training.py`, `tests/test_service.py`) skip
+themselves in `.venv` and run with `.venv-explain/bin/python -m pytest`.
+
+### A34. Recipe D result: both builds are Rejected by the proposal ladder (step 1.7)
+Tier 1 build, 5,015 of 29,597 promoters covered (16.9%). Tier 2 rebuild, 12,754 covered (43.1%: Q1 88.6%, Q2 52.3%, Q3 26.1%,
+Q4 6.0%). In the Tier 2 build the matched values are fine (worst mean SMD 0.057, worst KS 0.028, strata at Tier 1), but
+dinucleotide SMD reaches 0.475 (limit 0.20), the composition classifier upper bound is 0.703 (limit 0.55) and coverage
+misses Tier 2. No third build, as the rule says. `recipe_d_v1.csv` and `check1_D.json` are copies of the Tier 2 files.
+Why no decision from me: the ladder gives the verdict, and every remedy changes the research question (see A20).
+
+### A35. Coverage fallout: describe, do not regenerate (step 1.8)
+`scripts/coverage_fallout.py` reports who is covered. Recipe C and `splits/human_split_v1.csv` were not touched, because the
+rule "an uncovered promoter leaves positives, C and D alike" would cut the study to the 12,754 low-GC promoters of a
+build that was rejected anyway. `docs/note_for_jovanney.md` is drafted and not sent. Cost to change: regenerate C and the
+split on the covered set, about 10 minutes, after Nicholas decides.
+
+### A36. Tiny strata give meaningless values
+At Tier 1, GC quartile 4 holds 7 covered promoters, so its repeat SMD is infinite (zero SD). I added no minimum-size
+rule, because coverage already rejects those builds. Worth adding if a build ever reaches that point.
+
+### A37. Side controls use Recipe D windows (step "two cheap controls")
+The shuffle-artifact control shuffles the Tier 2 Recipe D windows, not random genome windows. They are the genome windows
+closest to promoter composition, so the control answers the question that matters for the C-versus-D fingerprint.
+Motif survival is the share of windows with an exact consensus word (TATAAA, GGGCGG, CCAAT, CACGTG, TGACGTCA, CCGGAA,
+GCGCATGCGC, AAGATGGCG) on either strand. That list is my choice, not JASPAR-derived.
