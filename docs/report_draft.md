@@ -1,6 +1,6 @@
 # Report sections, first draft (Nicholas's part so far)
 
-Draft written 2026-11-23 from results in `data/processed/`. Numbers come from `tss_exclusions_report.json`,
+Draft written 2026-11-23 from results in `data/processed/`. Numbers come from `tss_exclusions_report.json`, `check1_D_v2_*.json`,
 `candidate_pool_*_report.json`, `pilot_report.json`, `check1_*.json`, `coverage_fallout_*.json` and `side_controls.json`.
 Nothing here has been checked by Jovanney or the supervisors. Phase 3 to 5 results do not exist yet.
 
@@ -50,6 +50,36 @@ promoters in it. Coverage therefore falls from 89% in the lowest GC quartile to 
 
 Who is covered. The 12,754 covered promoters have mean GC 0.526 and mean CpG count 19, against 0.673 and 56 for the 16,843
 removed ones. 1,961 of the 3,065 TATA promoters are covered. Conclusions that use Recipe D apply to this low-GC range only.
+
+### Recipe D v2: lower-GC promoters, extended matching (deviation 10)
+Recipe D v1 was rejected, and no TSS distance down to 300 letters changes that (Tier 2 coverage 43.1% at 1,000 letters, 45.2% at 500,
+46.7% at 300). The composition classifier also fails inside the lowest GC quartile (AUROC 0.68), so the amendment does three things
+and nothing else: the promoters under study are those with GC at or below the 40th percentile (11,906 of 29,597, GC <= 0.594, the
+largest 5-percentile cutoff that keeps the Tier 2 coverage floors with 5 points of margin); the partner is the window nearest on all 96
+composition values the classifier uses, among windows inside the unchanged 12-value caliper; and promoters' targets are moved,
+inside each GC quartile, against the bias of the previous round until the largest mean bias is at most 0.05. All limits and both
+calipers are unchanged. The change was designed after v1 was graded and is reported as deviation 10.
+
+| | Recipe C (same 9,174 promoters) | Recipe D v2, Tier 2 caliper |
+|---|---|---|
+| Promoters covered | 9,174 of 9,174 | 9,174 of 11,906 (77.1%; Q1 97.8, Q2 87.8, Q3 67.4, Q4 55.6) |
+| Worst mean \|SMD\| (limit 0.05 / 0.10) | 0.000 | 0.021 |
+| Worst KS (0.04 / 0.08) | 0.000 | 0.030 |
+| Worst GC-strata \|SMD\| (0.11 / 0.20) | 0.000 | 0.061 |
+| Worst dinucleotide \|SMD\| (0.10 / 0.20) | 0.000 | 0.033 (TG) |
+| Composition classifier, upper 95% bound (0.53 / 0.55) | 0.589, reported only | 0.509 (AUROC 0.495) |
+| Trinucleotide regression AUROC, reported only | 0.877 | 0.589 |
+| Verdict | Tier 1 | Tier 2 (every matching criterion Tier 1, coverage Tier 2) |
+
+The Tier 1 caliper build with the same procedure covers 4,529 promoters (38.0%, top quartile 13.5%) and meets Tier 1 on every matching
+criterion (classifier bound 0.505), so it is rejected on coverage alone and the Tier 2 caliper build above is the one used.
+
+Reading limits. The correction balances the same values the classifier and the dinucleotide audit use, so those grades partly test
+the optimizer, and an AUROC below 0.5 is its sign. The trinucleotide regression was not optimized and still separates D from the
+promoters at 0.589. The sensitivity test (G and C targets shifted by 0.20 SD) flags the shifted set, narrowly (mean SMD 0.105 against
+0.10, classifier bound 0.567 against 0.55). The 9,174 covered promoters have mean GC 0.479 and mean CpG count 12, against 0.687 and 56
+for the promoters outside the population, so no CpG-island-rich promoter is covered. 1,607 of the 3,065 TATA promoters are covered.
+Conclusions about Recipe D apply to this range only, and H2 has no Recipe D side for GC-rich promoters.
 
 ### Shuffle artifact in the trinucleotide control
 A trinucleotide logistic regression separates real promoters from Recipe C at test AUROC 0.866. The same regression

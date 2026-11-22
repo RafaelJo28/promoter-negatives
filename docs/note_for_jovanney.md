@@ -29,6 +29,17 @@ The old pooled-SD version is gone from the script. `recipes/metrics.py` is untou
   positives, Recipe C and Recipe D alike. Applying that now would cut the study to 12,754 promoters of the low-GC
   range, so it waits for Nicholas's decision.
 
+## 3b. Recipe D v2 (added after Nicholas chose to keep Recipe D natural and narrow the promoters; not reviewed by supervisors)
+- Promoters under study: GC <= 0.594 (the lowest 40%, 11,906). 9,174 of them get a partner at the Tier 2 caliper (77.1%, worst
+  GC quartile 55.6%). Every limit and both calipers are unchanged. Verdict by the ladder: Tier 2, every matching criterion
+  Tier 1 and only coverage at Tier 2.
+- The partner is chosen on all 96 composition values (not the 12) with a bias correction per GC quartile. That balances the
+  values the classifier and dinucleotide audit are computed on, so those grades are weaker evidence. Trinucleotide
+  regression (not optimized) still gives 0.589 for D and 0.877 for Recipe C on the same promoters.
+- For your statistics: the C and D arrays in `data/processed/v2/` hold the same 9,174 promoters (train 5,899, val 1,483,
+  test 1,792). The study set has no CpG-island-rich promoters (mean CpG count 12), so H2 has no D side for GC-rich ones.
+- Details: `docs/deviations.md` entry 10 and `docs/autonomous_decisions.md` A42 to A49.
+
 ## 4. Config changes
 - `matching.limits` and `matching.caliper_sd` hold the proposal's limits. Two Tier 1 limits were raised by the pilot
   yardstick (strata 0.11, classifier 0.53).

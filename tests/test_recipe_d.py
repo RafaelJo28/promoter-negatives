@@ -87,3 +87,18 @@ def test_the_promoter_with_fewest_candidates_chooses_first():
     row, _, _, _ = select_partners(index, targets, caliper=0.20)
     assert row[1] == 2
     assert row[0] in (0, 1)
+
+
+def test_extra_distance_picks_among_in_caliper_windows_and_never_widens_the_caliper():
+    base = _random_counts(1, 7)
+    counts = np.repeat(base, 3, axis=0)
+    starts = np.array([0, 1202, 2404])
+    index, scale = _index(counts, starts, stride=601)
+    targets = _targets(base, scale)
+    preferred_row = 2
+    extra_squared = lambda target_index, rows, strand: np.where(rows == preferred_row, 0.0, 5.0)  # noqa: E731
+    row, _, _, _ = select_partners(index, targets, caliper=0.20, extra_squared=extra_squared)
+    assert row[0] == preferred_row
+    outside = targets + 50.0
+    row_outside, _, _, _ = select_partners(index, outside, caliper=0.20, extra_squared=lambda i, rows, s: np.zeros(len(rows)))
+    assert row_outside[0] == NO_PARTNER

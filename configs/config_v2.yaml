@@ -1,0 +1,14 @@
+# Recipe D amendment v2 (docs/deviations.md entry 10, docs/autonomous_decisions.md A42 to A46).
+# Everything not listed here is unchanged from configs/config.yaml, including every acceptance limit and both calipers.
+population:
+  # Promoters whose full-window G + C fraction is at or below this percentile of all 29,597 promoters (0.594 at the 40th).
+  gc_percentile_max: 40
+extended_matching:
+  # Candidate pool that has the 84 extra composition values (scripts/build_pool_extended_features.py).
+  pool: candidate_pool_stride100_box35
+  # Rounds of bias correction after the first nearest-window selection (recipes/balanced_selection.py). 0 = nearest window only.
+  balance_rounds: 12
+  # The selection answers a target shift only partly (about a fifth in the first run), so the shift is applied with gain 3.
+  balance_damping: 3.0
+  # Stop once the largest mean bias over GC quartiles and values is at most this (the Tier 1 mean-SMD limit).
+  balance_tolerance: 0.05

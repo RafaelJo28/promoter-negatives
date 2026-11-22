@@ -3,6 +3,8 @@
 Usage: python scripts/check_matching.py --neg data/processed/recipe_c_v1.csv --name C
        python scripts/check_matching.py --neg data/processed/recipe_d_v1.csv --name D \
               --reference data/processed/recipe_c_v1.csv
+       python scripts/check_matching.py --neg data/processed/recipe_d_v2_tier2.csv --name D_v2_tier2 \
+              --reference data/processed/recipe_c_v1.csv --population data/processed/population_v2.csv
 Reads:  configs/config.yaml (matching.limits), splits/human_split_v1.csv, hg38, and the negative CSV(s)
         (columns source_promoter, split, seq)
 Writes: data/processed/check1_<name>.json
@@ -64,6 +66,8 @@ def main():
     ap.add_argument("--name", required=True)
     ap.add_argument("--reference", default=None)
     ap.add_argument("--n-boot", type=int, default=1000)
+    ap.add_argument("--population", default=None,
+                    help="CSV with an epd_name column: grade only these real promoters, with coverage and GC quartiles inside them")
     ap.add_argument("--report-classifier-only", action="store_true",
                     help="do not grade the composition classifier (the proposal grades it for Recipe D only)")
     args = ap.parse_args()
@@ -72,6 +76,11 @@ def main():
     assert real_all["seq"].str.contains("[acgt]").any(), "real windows lost their case"
     neg = pd.read_csv(ROOT / args.neg, usecols=NEG_COLUMNS)
     reference = pd.read_csv(ROOT / args.reference, usecols=NEG_COLUMNS) if args.reference else None
+    if args.population:
+        population = set(pd.read_csv(ROOT / args.population, usecols=["epd_name"])["epd_name"])
+        real_all = real_all[real_all["epd_name"].isin(population)].reset_index(drop=True)
+        neg = neg[neg["source_promoter"].isin(population)]
+        reference = reference[reference["source_promoter"].isin(population)] if reference is not None else None
 
     result = evaluate_negative_set(real_all, neg, load_limits(), reference_neg=reference, n_boot=args.n_boot,
                                  grade_classifier=not args.report_classifier_only)

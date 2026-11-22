@@ -26,6 +26,7 @@ says what was decided, what else was possible, why, and what changing it costs.
 | 1.6 Recipe D selection | done: Tier 1 build 5,015 promoters, Tier 2 rebuild 12,754 |
 | 1.7 Check 1 on Recipe D | done: both builds Rejected (A34) |
 | 1.8 Coverage fallout | described, nothing regenerated (A35) |
+| 1.9 Recipe D amendment v2 (Nicholas's "plan 1") | done: **Tier 2** on 9,174 promoters with GC <= 0.594, matching criteria Tier 1, coverage Tier 2 (A42 to A49, deviation 10). v1 stays Rejected |
 | 2.1, 2.2 explanation pipeline, CPU | ran end to end, **feasibility check 3 NOT met** (A38) |
 | 3.1 CNN and training script | done, tested |
 | 5.1 to 5.3 queue, monitoring, service | done, tested on CPU, not on GPU servers |
@@ -258,7 +259,14 @@ all 29,597 promoters. Coverage by GC quartile (Q1 / Q2 / Q3 / Q4):
 |---|---|---|
 | Current: EPDnew + GENCODE, 1,000 letters | 16.9% (52.6 / 12.2 / 3.2 / 0.1) | 43.1% (88.6 / 52.3 / 26.1 / 6.0) |
 | EPDnew only (the D2 fallback) | 18.4% (54.5 / 14.5 / 4.6 / 0.4) | 51.4% (90.1 / 61.4 / 40.0 / 14.7) |
+| EPDnew + GENCODE, 500 letters (added 2026-11-23 at Nicholas's request) | 17.4% (53.2 / 12.9 / 3.6 / 0.1) | 45.2% (89.1 / 55.0 / 29.7 / 7.7) |
+| EPDnew + GENCODE, 300 letters (the smallest value that keeps a window off the promoter's own TSS +/- 300) | 17.5% (53.4 / 13.2 / 3.7 / 0.2) | 46.7% (89.4 / 56.5 / 32.2 / 9.2) |
 | No exclusion at all (a ceiling, not a valid rule) | 32.5% (63.6 / 29.7 / 20.8 / 16.1) | 72.4% (94.0 / 78.5 / 67.5 / 50.1) |
+
+Lowering the distance from 1,000 to 300 letters adds 3.6 points of Tier 2 coverage and 3.2 points in the top quartile. The
+jump to 72.4% appears only when windows that overlap the promoters themselves are allowed. Run with
+`analysis_exclusion_counterfactual.py radius:<letters>` (about 3.5 minutes per value). Coverage only, no dinucleotide or
+classifier check was run on these builds.
 
 Reading: the TSS rule is not the main cause. Dropping GENCODE helps a little. Only removing the exclusion entirely, which lets
 real promoters in as "negatives", reaches the Tier 2 coverage minimum (72.4% overall, Q4 50.1%), and Tier 1 stays out of reach
@@ -280,3 +288,136 @@ and real runs.
   over about 24 minutes), so the Dockerfile now sets `--default-timeout=120 --retries 10`. The Docker VM has 4 GB of memory.
 - Added `init: true` to the compose services. The worker container was killed with `docker kill`, so the 30-minute stall rule
   was bypassed by calling the requeue directly.
+
+## Recipe D amendment v2 (Nicholas approved "plan 1" on 2026-11-23: keep D natural, restrict the promoters, extend the matching)
+Everything below is a departure from the frozen protocol made after Recipe D v1 was graded, so it is a deviation
+(`docs/deviations.md` entry 10). The acceptance limits, both calipers and the 1,000-letter TSS rule are unchanged. v1 files
+(`recipe_d_v1.csv`, `check1_D*.json`) are untouched. Nicholas said not to involve the supervisors for now, so none of this has
+had supervisor review.
+
+### A42. Gate: restricting to low-GC promoters alone does not fix the composition classifier (`scripts/analysis_gate_by_gc.py`)
+The proposal's composition classifier on the v1 Tier 2 pairs, fitted inside each GC quartile of the covered promoters:
+
+| Subset | Pairs | AUROC (upper 95%) | Worst dinucleotide \|SMD\| | Worst matched value \|SMD\| |
+|---|---|---|---|---|
+| Q1 (lowest GC) | 6,514 | 0.680 (0.695) | 0.370 CA | 0.092 |
+| Q2 | 3,865 | 0.726 (0.744) | 0.545 CA | 0.086 |
+| Q3 | 1,930 | 0.751 (0.775) | 0.701 CA | 0.089 |
+| Q4 | 445 | 0.744 (0.792) | 0.942 CA | 0.071 |
+| Q1 + Q2 | 10,379 | 0.687 (0.698) | 0.441 CA | 0.073 |
+| All covered | 12,754 | 0.693 (0.703) | 0.475 CA | 0.056 |
+
+The 12 matched values are fine at every level. The mismatch is in the audited values (CA, and the 50-letter profiles) and it
+exists at every GC level, so restricting the population is necessary for coverage but not enough for the classifier. That is
+why the matching was extended (A45, A46).
+
+### A43. Population: promoters with GC at or below the 40th percentile (GC <= 0.594, 11,906 of 29,597)
+Rule, fixed from coverage only and before any v2 classifier result: take the largest 5-percentile cutoff at which the frozen
+12-value rule at the Tier 2 caliper, run on that population alone, clears every Tier 2 coverage floor (70% overall, 50% in each
+of the population's own four GC quartiles) with at least 5 points of margin, because extended matching changes the greedy order.
+
+| Cutoff | Promoters | Tier 2 coverage overall | By own quartile |
+|---|---|---|---|
+| p40 (0.594) | 11,906 | 77.1% | 97.8 / 87.8 / 67.4 / 55.6 |
+| p45 (0.609) | 13,370 | 73.7% | 97.6 / 84.2 / 63.1 / 50.9 (margin 0.9, fails the margin rule) |
+| p50 (0.624) | 14,883 | 70.5% | 97.2 / 80.1 / 59.4 / 46.2 (fails the floor) |
+| p60 (0.652) | 17,915 | 64.4% | 96.2 / 72.3 / 52.1 / 37.8 |
+| p70 (0.681) | 20,807 | 58.8% | 94.4 / 66.6 / 46.2 / 29.1 |
+
+Alternatives: p45 with no margin, or p30 to p35 for safer coverage and a narrower claim. The "5 points" and the 5-percentile grid
+are mine. Cost to change: edit `population.gc_percentile_max` in `configs/config_v2.yaml`, rebuild (about 20 minutes).
+What it costs the study: claims apply to the lower-GC 40% of EPDnew promoters, and H2 (GC-rich against GC-poor) has no
+Recipe D side for GC-rich promoters. The quartiles Q1 to Q4 in every v2 report are quartiles inside this population.
+
+### A44. Calipers stay in all-promoter SD units
+The pool was filtered with the SD among all 29,597 promoters. In the low-GC population the SD of repeat fraction is 1.26 to
+1.31 times larger, so a caliper in the population's own SD would reach windows the pool had dropped. `make_recipe_d_v2.py`
+therefore uses the pool's scale, as v1 did. For G, C and CpG the population SD is smaller (0.50 to 0.83 times), so those
+calipers are looser in population units (Tier 2 CpG zone 1: 0.35 x 9.09 / 4.57 = 0.70 population SD). Grading uses the real
+SD of the population with unchanged limits, so this cannot hide a mismatch. Alternative: population SD plus a pool rebuild
+(tighter calipers, lower coverage). Cost to change: about 10 minutes plus the lower coverage.
+
+### A45. Selection step 1: nearest window on all 96 composition values (build "v2a")
+Within the unchanged 12-value caliper box, the partner is the window nearest on 96 values (12 matched, 48 zone dinucleotide
+frequencies, 36 profile values), each standardized (12 by the all-promoter SD, 84 by their SD in the population). Coverage did
+not move (Tier 2 77.06%, worst quartile 55.6%). Result: **Rejected**. Classifier 0.650 (upper 0.663, was 0.693), worst
+dinucleotide CA 0.303 (was 0.475), worst mean SMD 0.145 (cpg_zone2, fails Tier 2), strata 0.32 (cpg@Q1), KS 0.083.
+Diagnosis (`feature_gaps`, scratch): only 12 of the 96 values differ by more than 0.10 SD and one by more than 0.20 (CA zone 3,
+0.276). All point the same way, with a CpG deficit and a CA, TG and AT excess in the genome windows at the same G and C. Nearest
+neighbour cannot cancel a bias that every pair shares, because the genome has fewer CpG-rich windows than promoters do.
+v2a files are kept as `recipe_d_v2a_*` and `check1_D_v2a_*`.
+Regression: the shared selection code (`recipes/recipe_d.py`) gained an optional `extra_squared` argument. Rerunning the frozen v1
+Tier 2 selection on all 29,597 promoters with the edited code reproduces all 12,754 partners exactly (same chromosome, start and
+strand), so v1 results are unaffected.
+
+### A46. Selection step 2: bias-corrected matching (builds "v2b6" and the final "v2")
+After each selection, the mean of (chosen window minus promoter) on the 96 values is measured inside each GC quartile of the
+population. Every promoter's target is moved by minus that bias times a gain, and the selection is repeated. The caliper box
+on the 12 matched values never moves, and no limit changed. Code: `recipes/balanced_selection.py`, tests in
+`tests/test_balanced_selection.py`.
+- **v2b6** (6 rounds, gain 0.8, my first guess): the largest bias fell 0.405 to 0.163 and was still falling. Grade: classifier
+  0.548 (upper 0.562, over the Tier 2 limit 0.55), everything else Tier 1 or Tier 2. Kept as `check1_D_v2b6_tier2.json`.
+- **v2 final** (gain 3.0, at most 12 rounds, stop at largest bias <= 0.05, return the round with the smallest bias). The first
+  run showed the selection follows only about a fifth of a target shift, hence the larger gain, and 0.05 is the Tier 1
+  mean-SMD limit. Chosen after seeing the v2b6 grade, so it is a post-hoc choice, but both rules look at the bias statistic
+  and never at the grade. It stopped after 5 rounds (0.405, 0.177, 0.122, 0.071, 0.058, 0.050).
+
+Result for v2 final, Tier 2 caliper, 9,174 of 11,906 promoters (**verdict Tier 2**, held back only by coverage):
+
+| Criterion | v1 (all promoters, Tier 2 build) | v2a nearest on 96 | v2 final | Limit Tier 1 / Tier 2 |
+|---|---|---|---|---|
+| Worst mean \|SMD\| (16 values) | 0.057 | 0.145 | 0.021 (cpg zone 2) | 0.05 / 0.10 |
+| Worst KS | 0.028 | 0.083 | 0.030 (cpg zone 1) | 0.04 / 0.08 |
+| Worst GC-strata \|SMD\| | 0.097 | 0.320 | 0.061 (c in Q4) | 0.11 / 0.20 |
+| Worst dinucleotide \|SMD\| (64 values) | 0.475 | 0.303 | 0.033 (TG) | 0.10 / 0.20 |
+| Classifier AUROC (upper 95%) | 0.693 (0.703) | 0.650 (0.663) | 0.495 (0.509) | 0.53 / 0.55 on the bound |
+| Recipe C versus D, worst \|SMD\| | n/a | 0.145 | 0.021 | 0.05 / 0.10 |
+| Coverage overall, worst quartile | 43.1%, 6.0% | 77.1%, 55.6% | 77.1%, 55.6% | 90 and 70 / 70 and 50 |
+
+**Weaker evidence than the table suggests.** The bias correction balances the same 96 values that the classifier, the
+dinucleotide audit and most SMDs are computed on, so those grades partly test the optimizer. The AUROC of 0.495 (below chance)
+is the sign. Two checks that were not optimized, both reported and not graded: the trinucleotide logistic regression gives
+0.589 for D (v2a 0.653, v2b6 0.599), against 0.877 for Recipe C on the same 9,174 promoters (the shuffle trace, see the earlier
+finding), and the same 96-input classifier gives 0.576 (upper 0.589) for Recipe C against 0.495 for D. So D is far closer to
+the promoters than C on trinucleotides, but a residual of 0.589 remains beyond the 96 values.
+Alternatives: propensity-score matching, an optimal assignment, or stopping at v2a (Rejected). Cost to change: gain and
+tolerance are in `configs/config_v2.yaml`, a rerun takes about 10 minutes.
+
+### A47. Ladder outcome for v2: Tier 1 build Rejected on coverage, Tier 2 rebuild graded Tier 2
+Coverage depends on the caliper box and the greedy order, not on the selection metric. As the ladder prescribes, v2 was built
+at the Tier 1 caliper first, with the same bias correction:
+- **Tier 1 build:** 4,529 of 11,906 promoters covered (38.0%: Q1 73.8, Q2 44.5, Q3 20.8, Q4 13.5), far under the Tier 2 minimum
+  of 70% and 50%. Every matching criterion is Tier 1 (worst mean SMD 0.033, KS 0.038, strata 0.051, dinucleotide 0.033,
+  classifier AUROC 0.486 with upper bound 0.505). Verdict **Rejected**, by coverage alone. The bias stopped improving at 0.096
+  after 12 rounds, so the best round was kept.
+- **Tier 2 rebuild:** 9,174 of 11,906 covered (77.05%: Q1 97.8, Q2 87.8, Q3 67.4, Q4 55.6), which clears the Tier 2 minimum
+  (70% and 50%). Verdict **Tier 2**: conclusions hold within the Tier 2 limits, the criterion that missed Tier 1 (coverage) is
+  named, and the composition-only AUROC is reported for both builds (0.486 with bound 0.505 at Tier 1, 0.495 with bound 0.509
+  at Tier 2). Against all 29,597 promoters the covered set is 31.0%.
+Earlier unbalanced builds (v2a) are kept as `recipe_d_v2a_*` with their own check files.
+
+### A48. Sensitivity check on the v2 procedure (`make_recipe_d_v2.py --shift-gc-sd -0.20`)
+The proposal asks that checks flag a set whose G and C targets are shifted by 0.20 SD. The same v2 procedure (Tier 2 caliper,
+bias correction with the shifted targets) gives a set that is **flagged beyond Tier 2** (mean SMD of full-window G -0.105
+against 0.10, classifier upper bound 0.567 against 0.55) and fails coverage (65.2%, Q4 40.2%). KS, GC-strata and dinucleotide
+stayed inside Tier 2. In v1 the shifted set was flagged on every criterion. Cause: the bias correction also pulls a shifted set
+back toward the promoters on the 84 values that were not shifted, and the selection never converged on its own targets (largest
+bias stalled near 0.17). The requirement is met, with thin margins on the two criteria that flag it. The proposal's remedy for
+a failed sensitivity test ("made stricter") does not apply because the set was flagged. Run on all splits of the population,
+not on the training split as the pilot did.
+
+### A49. Recipe C, the positives and the arrays are cut to the 9,174 covered promoters
+For v2 the proposal's rule is applied: a promoter without a partner leaves the positives, Recipe C and Recipe D alike (A35
+had deferred this for v1). `splits/human_split_v1.csv` and `recipe_c_v1.csv` are unchanged. The cut lives in
+`data/processed/covered_v2.csv` and in new arrays `data/processed/v2/train_arrays_{C,D,F}.npz` (9,174 positives and 9,174
+negatives each; train 5,899, validation 1,483, test 1,792). Recipe C on the covered promoters is Tier 1 on every graded
+criterion. Use `--arrays-dir data/processed/v2` with the worker. The v1 arrays are kept.
+
+| Group | Promoters | Mean GC | Mean CpG count | Mean repeat | TATA |
+|---|---|---|---|---|---|
+| Covered (study set) | 9,174 | 0.479 | 11.9 | 0.154 | 1,607 |
+| Inside the population, no partner | 2,732 | 0.548 | 30.6 | 0.155 | 245 |
+| Outside the population (GC above 0.594) | 17,691 | 0.687 | 55.9 | 0.088 | 1,213 |
+
+1,607 of the 3,065 TATA promoters are covered. The study set holds no CpG-island-rich promoters: mean CpG count is 12 against 56
+for the promoters left out. Cost to change: rerun the three `dump_training_arrays` commands, about 2 minutes.

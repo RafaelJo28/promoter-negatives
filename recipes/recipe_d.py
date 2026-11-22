@@ -49,8 +49,12 @@ def count_candidates(index, targets, caliper):
     return counts
 
 
-def _nearest_free_candidate(index, target, box, taken_slot):
-    """(pool row, strand, Euclidean distance) of the nearest in-caliper window that is not blocked, or None."""
+def _nearest_free_candidate(index, target, box, taken_slot, extra_squared=None):
+    """(pool row, strand, Euclidean distance) of the nearest in-caliper window that is not blocked, or None.
+
+    extra_squared(rows, strand) adds a squared distance on further values to each candidate's squared distance
+    on the 12 matched values. The caliper box still applies to the 12 matched values only.
+    """
     best = None
     for strand, tree in index.trees.items():
         rows = np.asarray(tree.query_ball_point(target, r=box, p=np.inf), dtype=np.int64)
@@ -59,15 +63,22 @@ def _nearest_free_candidate(index, target, box, taken_slot):
         rows = rows[~taken_slot[index.flat_slot[rows]]]
         if len(rows) == 0:
             continue
-        distances = np.linalg.norm(index.points[strand][rows] - target, axis=1)
+        squared = ((index.points[strand][rows] - target) ** 2).sum(axis=1)
+        if extra_squared is not None:
+            squared = squared + extra_squared(rows, strand)
+        distances = np.sqrt(squared)
         nearest = int(np.argmin(distances))
         if best is None or distances[nearest] < best[2]:
             best = (int(rows[nearest]), strand, float(distances[nearest]))
     return best
 
 
-def select_partners(index, targets, caliper):
+def select_partners(index, targets, caliper, extra_squared=None):
     """Greedy one-to-one matching of targets (n, 12, standardized) to pool windows.
+
+    extra_squared(target_index, rows, strand), when given, returns the squared distance between that target and the
+    candidate windows `rows` on further values; it is added to the squared distance on the 12 matched values when
+    the nearest window is chosen. It does not change which windows are within the caliper.
 
     Returns arrays of length n: pool row (NO_PARTNER if unmatched), strand, Euclidean distance,
     and the number of candidate windows each target had before any window was taken.
@@ -82,7 +93,8 @@ def select_partners(index, targets, caliper):
     for i in order:
         if n_candidates[i] == 0:
             continue
-        choice = _nearest_free_candidate(index, targets[i], box, taken_slot)
+        extra_for_target = None if extra_squared is None else (lambda rows, strand, i=i: extra_squared(i, rows, strand))
+        choice = _nearest_free_candidate(index, targets[i], box, taken_slot, extra_for_target)
         if choice is None:
             continue
         row, strand, euclidean = choice

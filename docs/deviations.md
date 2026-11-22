@@ -169,3 +169,35 @@ blocks changes the 50-letter G, C and CpG profile. Recipe C reaches Tier 1 on ev
 
 **Date:** 2026-11-23, autonomous run (`docs/autonomous_decisions.md` A10, A14).
 
+
+---
+
+## 10. Recipe D amendment v2: lower-GC promoters, extended matching, bias-corrected selection
+
+**Proposal:** Ch. V B and C fix Recipe D as one natural window per promoter, matched on the 12 zone values within a 0.20 or
+0.35 SD caliper, at least 1,000 letters from a TSS, for all promoters. Coverage below 70% overall or 50% in any GC quartile at
+Tier 2 means rejection, and "No changes after the freeze" bars changes to features, limits, calipers and tier order.
+
+**What happened:** Recipe D v1 was Rejected at both calipers (coverage 16.9% and 43.1%, dinucleotide |SMD| up to 0.475,
+composition classifier 0.703). Lowering the TSS distance to 500 or 300 letters added under 4 points of coverage
+(`docs/autonomous_decisions.md` A40). The composition classifier also failed inside the lowest GC quartile (AUROC 0.68), so
+restricting the promoters alone could not fix it (A42).
+
+**Decision (Nicholas, 2026-11-23, supervisors not consulted yet):** keep Recipe D as natural windows more than 1,000 letters from
+a TSS and keep every limit and caliper, and change three things:
+1. The promoters under study are those with GC at or below the 40th percentile (11,906 of 29,597, GC <= 0.594). Coverage and GC
+   quartiles are judged inside this population (A43).
+2. Among windows inside the unchanged 12-value caliper box, the partner is chosen on all 96 composition values the classifier
+   uses, not on the 12 (A45).
+3. The promoters' targets are moved, within each GC quartile, against the bias the previous selection left, until the largest
+   mean bias is at most 0.05 (A46).
+
+**Why this is a deviation and not the rules working:** it was designed after Recipe D v1 was graded on all splits, it narrows the
+population the conclusions cover, and (3) tunes the selection on the same 96 values the classifier is graded on, so the
+classifier grade no longer works as independent evidence for those values. The trinucleotide classifier, reported and not
+graded, is the independent check and stays at 0.59.
+
+**Effect on the claims:** conclusions about Recipe D hold for promoters with GC <= 0.594 that have a partner (9,174), within the
+Tier 2 limits. They say nothing about CpG-island-rich promoters, and H2 has no Recipe D side for GC-rich promoters.
+
+**Date:** 2026-11-23, autonomous run at Nicholas's request (`docs/autonomous_decisions.md` A42 to A49).

@@ -1,6 +1,7 @@
 """Decision support: how much would a weaker TSS exclusion raise Recipe D coverage? Read-only exploration.
 
-Usage: python scripts/analysis_exclusion_counterfactual.py epd_only | none
+Usage: python scripts/analysis_exclusion_counterfactual.py epd_only | none | radius:<letters>
+radius:<letters> keeps EPDnew + GENCODE but lowers the minimum distance from a TSS (the frozen value is 1000).
 Builds a dense stride-100 pool under the alternative exclusion, then runs the same greedy selection on all 29,597
 promoters at both calipers. Writes nothing: it prints coverage per GC quartile.
 epd_only is the D2 fallback (no GENCODE). none removes the TSS exclusion altogether and is only a ceiling, because
@@ -37,10 +38,17 @@ if variant == "epd_only":
     by_chrom = B.group_by_chrom(epd)
     intervals = {c: exclusion_intervals(by_chrom[c], radius, chrom_lengths[c]) for c in MAIN_CHROMS}
     intervals = {c: (np.array([s for s, _ in v]), np.array([e for _, e in v])) for c, v in intervals.items()}
+elif variant.startswith("radius:"):
+    letters = int(variant.split(":")[1])
+    epd, _, _ = B.read_epd_tss(ROOT / cfg["paths"]["epdnew_promoters"])
+    gencode, _, _ = B.read_gencode_tss(ROOT / cfg["paths"]["gencode_gtf"])
+    by_chrom = B.group_by_chrom(epd | gencode)
+    intervals = {c: exclusion_intervals(by_chrom[c], letters + HALF, chrom_lengths[c]) for c in MAIN_CHROMS}
+    intervals = {c: (np.array([s for s, _ in v]), np.array([e for _, e in v])) for c, v in intervals.items()}
 elif variant == "none":
     intervals = {c: (np.array([], dtype=np.int64), np.array([], dtype=np.int64)) for c in MAIN_CHROMS}
 else:
-    raise SystemExit("variant must be epd_only or none")
+    raise SystemExit("variant must be epd_only, none or radius:<letters>")
 
 box_filter, scale = P.build_promoter_box_filter(0.35)
 all_chrom, all_start, all_counts = [], [], []

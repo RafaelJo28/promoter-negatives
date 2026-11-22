@@ -35,6 +35,17 @@ label-shuffled null model). Seeds come from `configs/config.yaml`.
 have a Recipe D partner. Recipe C was not cut down to the covered promoters (docs/autonomous_decisions.md A35), so the C
 and D runs do not yet use the same promoters.
 
+Recipe D v2 (the 9,174 lower-GC promoters, docs/autonomous_decisions.md A46 to A49) uses its own arrays in `data/processed/v2/`:
+
+```
+.venv/bin/python scripts/dump_training_arrays.py --neg data/processed/recipe_c_v1.csv --only-promoters-of data/processed/recipe_d_v2_tier2.csv --out data/processed/v2/train_arrays_C.npz
+.venv/bin/python scripts/dump_training_arrays.py --neg data/processed/recipe_d_v2_tier2.csv --out data/processed/v2/train_arrays_D.npz
+.venv/bin/python scripts/dump_training_arrays.py --neg data/processed/recipe_d_v2_tier2.csv --class1-csv data/processed/recipe_c_v1.csv --out data/processed/v2/train_arrays_F.npz
+.venv-explain/bin/python scripts/run_pipeline.py worker --worker-id gpu1 --arrays-dir data/processed/v2
+```
+
+In v2 the C, D and fingerprint arrays all hold the same 9,174 promoters, as the proposal requires.
+
 Containers: `docker compose -f docker/compose.yml up -d worker service status`. Written, not tested on a GPU server.
 
 ## Tests
