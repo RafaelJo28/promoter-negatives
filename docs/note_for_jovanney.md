@@ -49,6 +49,25 @@ The old pooled-SD version is gone from the script. `recipes/metrics.py` is untou
 - `stats.delta_factor` 0.5, `delta_min` 0.03, `delta_max` 0.10 replace the null margin. `stats.fingerprint_auroc_threshold` is 0.55.
 - Your stats code does not read any of these keys.
 
+## 4b. Consequences of Recipe D v2 for your side
+- **Study set.** 9,174 promoters: train 5,899, validation 1,483, test 1,792 (TATA 1,043, 244 and 320). The test split is now
+  smaller than the 2,000 promoters the proposal and `explain.ism_num_test_promoters` use for ISM. See `docs/open_decisions.md` D18.
+  Recommended: use all 1,792 test promoters.
+- **H2** (GC-rich against GC-poor) has no Recipe D side for GC-rich promoters, because the study set is the lowest-GC 40%.
+- **Feasibility check 3 was not met** (TATA not recovered, the label-shuffled model was not separable by pattern count). ISM scale
+  does separate real from null, so the proposal's fallback is the Spearman correlation of importance maps. Can your statistics
+  code take two runs' importance maps on the same promoters, and in what format?
+
+## 4c. Repository housekeeping to agree on
+- **Tag name.** Nicholas has a local, unpushed tag `rules-frozen` on the Recipe D matching-protocol freeze commit. Your plan is to
+  tag `rules-frozen` after δ is approved. To avoid two meanings, Nicholas can rename his tag (for example `recipe-d-protocol-frozen`)
+  before anything is pushed.
+- **Two older commits** on `recipe-d` (`8905718`, `cbebef3`) carry an AI co-author trailer and a session link. To keep the
+  contributor list to the two of you, either squash-merge with an edited message, or rewrite those two commits and force-push
+  `recipe-d`. A force-push rewrites shared history, so it needs your agreement.
+- **Merging with `main`.** `main` has the Git LFS commit `4aa6ce3`, which tracks `data/processed`, while `recipe-d` git-ignores
+  generated data. Agree whether the Recipe D v1 and v2 CSVs and the training arrays (a few MB each) go through LFS.
+
 ## 5. Things we need from you
 - Tomtom-to-JASPAR-family mapping (decision D6). The explanation code can hand you per-run Tomtom hits with the JASPAR
   matrix ID and name. The "agreed format" for the per-run JSON is not written anywhere in the repo, so none was assumed.

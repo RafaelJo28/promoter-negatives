@@ -172,6 +172,22 @@ Still open:
 
 ---
 
+## D18. The held-out ISM set under Recipe D v2 — OPEN
+
+The proposal and `configs/config.yaml` (`explain.ism_num_test_promoters: 2000`) ask for ISM on the same 2,000 held-out promoters
+in every run. Under Recipe D v2 the test split holds 1,792 promoters (320 of them TATA), and validation holds 1,483.
+
+Options:
+- **All 1,792 test promoters** (recommended). Still held out, about 3.0 million mutated sequences per model instead of 3.37
+  million, and the config value changes from 2000 to 1792. Costs: 320 TATA promoters instead of 604 for the TATA check.
+- **2,000 drawn from validation and test together** (3,275 available). Matches the 2,000 in the proposal, but validation
+  promoters chose each run's best epoch, so they are not fully held out.
+- **Keep 2,000 and say the test set is short.** Not possible without reusing promoters.
+
+Needs Nicholas and Jovanney, because the importance-map correlation (Jovanney's statistics) compares runs on this set.
+
+---
+
 ## Settled earlier
 
 - **Data:** hg38 (md5 `1c9dcadd…`), EPDnew BED, 7 Hadad CSVs downloaded and verified.
