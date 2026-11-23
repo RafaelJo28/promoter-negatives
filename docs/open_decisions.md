@@ -228,6 +228,38 @@ candidates, in order:
 
 ---
 
+## D20. Hadad's negatives as a baseline (suggested by the lecturer) — OPEN
+
+**Facts checked on 2026-11-23.** The Hadad et al. Zenodo record (DOI 10.5281/zenodo.18188117, CC-BY-4.0, 377 MB) names two negative constructions:
+"positive-promoter-shuffled" (shuffling the positive promoters while preserving nucleotide composition; file suffix `substitution`) and
+"random-non-promoter-fragments" (randomly sampled non-promoter genome fragments; file suffix `genome`). The record mentions no matching of the
+negatives to the positives. Which of the two is "Recipe A" and which "Recipe B" in our proposal is not stated there. The paper's own page could not
+be read (HTTP 404), so its conclusions are known only from a search summary. The Hadad CSVs are not in this working copy.
+
+**Why Hadad's negatives cannot simply replace Recipe D (our measurement).** Natural genome windows at least 1,000 letters from any known start site
+average 40.2% GC and 5.3 CpG pairs per 601-letter window, against 60.9% and 39.8 for the real promoters. A single number, the GC fraction, separates
+the promoters from a random sample of those windows at AUROC 0.920 (CpG count alone: 0.914). A model trained against unmatched random fragments can
+therefore score about 0.9 by counting G and C, and one trained against scrambled copies cannot (GC alone gives 0.50 by construction). A difference
+between those two models would confound "scrambled against natural" with "shortcut available against not available". Recipe D exists to remove that
+confound. The numbers are for our windows, not Hadad's fragments, which were not measured.
+
+**Interpretations of "baseline" to choose between before anything is trained:**
+1. **Difficulty baseline:** train our CNN on promoters against Hadad's random fragments and report the score next to Recipe C and D.
+2. **Pipeline sensitivity check (positive control):** train on Hadad's two negative sets, which Hadad reports to differ, and require our pre-set
+   "different" rule to fire. This fixes the limitation stated in the proposal.
+3. **Replication baseline:** reproduce Hadad's reported performance with our CNN on the same promoters to show the setups are comparable.
+4. **Extra arms in the main comparison:** run Hadad's shuffle against Recipe C and Hadad's random fragments against Recipe D, which separates the
+   composition effect from the construction effect. The most work, and a bigger change from the plan.
+
+**Recommendation:** 1 and 2 as small pre-specified add-ons (about 3 runs per negative set), not 3 or 4. Decide beforehand: which Hadad negative each
+interpretation uses, our leak-aware split (Hadad's published split puts 1,912 promoters in more than one set), the number of runs, the success
+criterion, and what we report if it fails. Adding them is a change from the plan (the proposal says A and B are not retrained), made at the lecturer's suggestion.
+
+**Fallback if Recipe D stays under 0.80:** compare Recipe C with Hadad's random fragments and state plainly that the comparison is not composition
+matched. It changes the research question and needs the lecturer's agreement.
+
+---
+
 ## Settled earlier
 
 - **Data:** hg38 (md5 `1c9dcadd…`), EPDnew BED, 7 Hadad CSVs downloaded and verified.
