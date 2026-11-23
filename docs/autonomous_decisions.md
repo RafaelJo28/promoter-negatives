@@ -645,3 +645,18 @@ configuration evaluated once more (see D19).
   0.957 (wide_12), 0.961 (multiscale_12), 0.950 (fine_24). Recipe D with the same grid: 0.779 to 0.788. The gap between recipes is about 0.17.
 - Not tested: whether the CNN's 0.79 uses this pair (the training crops are shifted by up to 20 letters, which blurs it). The controls base_1, base_5 and base_7 are running.
 - A 0.800 from two letters is on the bar and within one standard error (about 0.008) of it. It is not treated as clearing the learning gate: see D19.
+
+**CNN controls, result (`position_cnn_shallow_D_controls.json`, Recipe D, 3 seeds each, same recipe as the grid).** The predictions above were written before these ran.
+
+| Variant | Regions | Edge on the start site? | Validation AUROC | Test AUROC | Prediction | Outcome |
+|---|---|---|---|---|---|---|
+| base_1 | 1 | no (whole window) | 0.706 | 0.697 +/- 0.015 | 0.65 to 0.72 | held |
+| base_5 | 5 | no | 0.764 | 0.765 +/- 0.001 | at least 0.03 under base_6 (0.779), so 0.749 or less | **failed** (0.014 under) |
+| base_7 | 7 | no | 0.781 | 0.773 +/- 0.002 | at least 0.03 under base_6, so 0.749 or less | **failed** (0.006 under) |
+
+Reading: the edge-on-the-start-site story is **incomplete for the CNN**. Test AUROC rises with the number of regions (1: 0.697, 5: 0.765, 6: 0.779, 7: 0.773,
+12: 0.784, 24: 0.788) and an edge on the start site adds at most about 0.01. So the CNN's gain over the whole-window model is mostly from separating the window into
+regions at all, which fits the signal map (the difference is in a stretch of tens of letters around the start site), and not from reading the exact start-site
+pair. That is expected, because the CNN trains on crops shifted by up to 20 letters (proposal Ch. V D), which blurs the exact pair. The earlier statement that
+the CNN's 0.79 is mostly the two-letter cue is withdrawn. The plateau from 12 to 24 regions (0.784 to 0.788) is within noise, and no finer variant was added, to avoid
+searching for 0.80.

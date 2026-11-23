@@ -239,7 +239,8 @@ Ch. V D), which blurs exactly this cue, and is tested on the unshifted centre.
 - This is consistent with known biology (outside knowledge: promoters often have a pyrimidine then A at the start site), so it is not read as a leak.
 - It also means a "pass" at 0.80 could be reached by reading two letters. That would clear the number and miss what the gate is for, so it is not used.
 - Open question for Nicholas, and probably the supervisors: judge the gate on the jittered CNN (0.79, as in the proposal), or also report a CNN trained
-  without the shift as a disclosed deviation. Both numbers would be reported either way. Controls for the shallow CNN (A57) are running first.
+  without the shift as a disclosed deviation. Both numbers would be reported either way. The shallow-CNN controls finished (A57): one region 0.697, five regions 0.765,
+seven regions 0.773. The CNN's gain comes from regions in general and not from the exact start-site pair, so the CNN (0.79) does not use the two-letter cue much.
 
 ---
 
