@@ -486,3 +486,25 @@ The Milestone deck marked Recipe D "Done". That mixed two different tests. The *
 passed at the looser level for 31% of promoters. The **learning test** (can a model reach AUROC 0.80 on it?) is not passed in the CPU previews
 (0.63 and 0.68) and is untested on the servers. Recipe D is therefore "built, not accepted", and the deck's status count becomes 2 done,
 4 in progress, 2 not started. What to do about the learning gate is open decision D19.
+
+### A53. Learning curve with the tiny CNN: more training data raises Recipe D slowly (D19 option 1, done)
+Set-up: `scripts/analysis_learning_curve.py`, the Phase 2 tiny CNN, random shares of 25, 50, 75 and 100% of the training promoters (each with its own
+negative, so the classes stay balanced), full validation and test sets, early stopping on validation AUROC (patience 4, at most 40 epochs), 3
+random subsets per size for Recipe D and 2 for Recipe C. Results are in `data/processed/v2/learning_curve_{D,C}.json`.
+
+| Share of training pairs | Pairs | Recipe D test AUROC | Recipe C test AUROC |
+|---|---|---|---|
+| 25% | 1,475 | 0.603 +/- 0.008 | 0.863 +/- 0.015 |
+| 50% | 2,950 | 0.620 +/- 0.006 | 0.900 +/- 0.009 |
+| 75% | 4,424 | 0.623 +/- 0.006 | 0.917 +/- 0.002 |
+| 100% | 5,899 | 0.637 +/- 0.019 | 0.923 +/- 0.002 |
+
+Reading:
+- Recipe D gains about 0.016 AUROC per doubling of the training data. On a straight line against log2(pairs), reaching 0.80 would need about
+  10 more doublings, roughly 1,000 times the data. Real curves usually flatten, so this is optimistic. More training data alone is
+  therefore unlikely to bring Recipe D to 0.80 with this model.
+- Recipe C rises faster and levels off near 0.92 (0.923 at 100%), as expected for a task that is already close to its ceiling.
+- Caveats: it is the tiny CNN, and the full-size model's curve might be steeper (not measured, about 2 hours on this CPU). The Recipe D runs
+  at 100% vary by about 0.02 (0.626, 0.660, 0.626). For Recipe C, the best epoch was the 40-epoch cap at 25% and 50%, so those two points are
+  underestimates and Recipe C's real curve is flatter than shown. Recipe D never reached the cap (5 to 23 epochs).
+- The first Recipe C run took 4,620 s only because the laptop slept during it.

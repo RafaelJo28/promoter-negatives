@@ -200,12 +200,14 @@ Recipe C at 0.87, and separates genome windows from their own shuffle at 0.87 wi
 is not purely "learning promoters". This is an interpretation, not a proven result.
 
 Options, in the order to try them:
-1. **Learning curve on the CPU** (about 5 minutes): train the tiny CNN on 25%, 50% and 100% of the Recipe D training pairs. A steep slope
-   means more training data would help. A flat one means it would not.
+1. **Learning curve on the CPU: done (A53).** Recipe D gains about 0.016 AUROC per doubling of the training data with the tiny CNN, so roughly 10
+   more doublings would be needed to reach 0.80.
 2. **The formal check 2 on the GPU servers** with tuned settings (learning rate, regularisation, epochs) and 3 seeds. This is the pre-agreed
    test. The CPU evidence (validation score levels off while training loss falls) suggests it may stay under 0.80.
-3. **More training data for Recipe D**, only if option 1 shows it helps. It changes the design (for example more than one match per promoter),
-   so it needs the supervisors.
+3. **More training data for Recipe D** looks unlikely to be enough on its own (A53). It also changes the design (for example more than one
+   match per promoter), so it needs the supervisors.
+3b. **Other levers, all needing the supervisors:** a pretrained genomic model, which the proposal lists as an optional extension and which
+   usually needs less data (not tested here); or a lower bar for Recipe D recorded as a deviation (see 5).
 4. **If it stays under 0.80:** follow the proposal. Reassess feasibility, keep Recipe D models out of the explanation analysis, report the
    comparison as inconclusive or descriptive, and report the score gap itself as a finding.
 5. **Do not lower the 0.80 gate after seeing the results.** A lower bar would be a post-hoc change and would need supervisor approval as a

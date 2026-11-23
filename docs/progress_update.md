@@ -181,6 +181,8 @@ Scientifically it is gated by feasibility check 2 (real-versus-C and real-versus
 
 - A model 8 times larger lifts Recipe D by only 0.05 (0.63 to 0.68) and stays 0.12 under the gate. Its validation score levels off
   at 0.65 to 0.67 from epoch 3 while its training loss keeps falling, so it overfits.
+- A learning curve with the tiny CNN shows Recipe D gaining only about 0.016 per doubling of the training data (0.60 at a quarter of the data,
+  0.64 at all of it), so more data alone is unlikely to reach 0.80 (A53).
 - So the evidence **leans toward the data and the task, not model size**. It is not proven: one seed, untuned settings, and data
   volume was not varied (A51). The formal check 2 needs the GPU servers.
 
