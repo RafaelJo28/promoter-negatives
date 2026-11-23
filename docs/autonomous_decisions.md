@@ -480,3 +480,9 @@ Reading:
   A steep slope means more data would help, and a flat one means it would not.
 
 Files: `data/processed/v2/pilot_promotercnn/{C_seed101,D_seed201}/result.json`.
+
+### A52. Recipe D status: built, not accepted (wording correction after the deck review, 2026-11-23)
+The Milestone deck marked Recipe D "Done". That mixed two different tests. The **matching test** (does Recipe D resemble the promoters?) is
+passed at the looser level for 31% of promoters. The **learning test** (can a model reach AUROC 0.80 on it?) is not passed in the CPU previews
+(0.63 and 0.68) and is untested on the servers. Recipe D is therefore "built, not accepted", and the deck's status count becomes 2 done,
+4 in progress, 2 not started. What to do about the learning gate is open decision D19.

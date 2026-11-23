@@ -13,7 +13,7 @@ that is not in the proposal and was not tested here. **[Not done]** is work that
 1. **Recipe C (scrambled negatives) is done and reaches Tier 1** on every graded matching criterion.
 2. **Recipe D (natural genome negatives) as first specified was Rejected** by the proposal's own acceptance ladder: only 43% of
    promoters found a partner, and composition still separated the sets (classifier AUROC 0.69, limit 0.55).
-3. **A rebuilt Recipe D (v2) reaches Tier 2** on the 9,174 promoters with the lowest GC content. Every matching criterion meets
+3. **Recipe D is built but not yet accepted.** A rebuilt version (v2) reaches Tier 2 on the 9,174 promoters with the lowest GC content. Every matching criterion meets
    Tier 1, and only coverage (77%) holds it at Tier 2. The change was made after v1 failed, so it is reported as deviation 10.
 4. **The CPU pilots pass for Recipe C (0.92 tiny CNN, 0.93 full-size CNN) and fail for Recipe D (0.63 and 0.68)** against the 0.80 gate.
    The evidence leans toward the data and task, not model size (section 7).

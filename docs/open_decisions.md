@@ -188,6 +188,33 @@ Needs Nicholas and Jovanney, because the importance-map correlation (Jovanney's 
 
 ---
 
+## D19. Recipe D under the 0.80 learning gate — OPEN
+
+Recipe D v2 is built and passes the looser matching test (Tier 2) for 31% of promoters. It is **not accepted** for the study yet,
+because feasibility check 2 requires models to reach test AUROC 0.80 on their own recipe, and the CPU previews gave 0.63 (small CNN) and
+0.68 (full-size CNN) (A50, A51). Recipe C gave 0.92 and 0.93. The proposal's response to a failed check 2 is to reassess the dataset or
+feasibility, and runs under 0.80 do not enter the explanation analysis.
+
+Context from our measurements: Recipe C's score is partly a trace of scrambling (a trinucleotide regression separates real promoters from
+Recipe C at 0.87, and separates genome windows from their own shuffle at 0.87 with no promoter involved), so the gap between 0.93 and 0.68
+is not purely "learning promoters". This is an interpretation, not a proven result.
+
+Options, in the order to try them:
+1. **Learning curve on the CPU** (about 5 minutes): train the tiny CNN on 25%, 50% and 100% of the Recipe D training pairs. A steep slope
+   means more training data would help. A flat one means it would not.
+2. **The formal check 2 on the GPU servers** with tuned settings (learning rate, regularisation, epochs) and 3 seeds. This is the pre-agreed
+   test. The CPU evidence (validation score levels off while training loss falls) suggests it may stay under 0.80.
+3. **More training data for Recipe D**, only if option 1 shows it helps. It changes the design (for example more than one match per promoter),
+   so it needs the supervisors.
+4. **If it stays under 0.80:** follow the proposal. Reassess feasibility, keep Recipe D models out of the explanation analysis, report the
+   comparison as inconclusive or descriptive, and report the score gap itself as a finding.
+5. **Do not lower the 0.80 gate after seeing the results.** A lower bar would be a post-hoc change and would need supervisor approval as a
+   deviation.
+
+Needs Nicholas, then the supervisors if option 3 or 4 is reached.
+
+---
+
 ## Settled earlier
 
 - **Data:** hg38 (md5 `1c9dcadd…`), EPDnew BED, 7 Hadad CSVs downloaded and verified.
