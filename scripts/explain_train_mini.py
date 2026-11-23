@@ -2,8 +2,11 @@
 
 Usage (Phase 2 venv): python scripts/explain_train_mini.py --mode real --max-epochs 20
                       python scripts/explain_train_mini.py --mode null --epochs 8
-Reads:  data/processed/explain_mini/sequences.npz
-Writes: data/processed/explain_mini/model_<mode>.pt, train_<mode>.json
+                      python scripts/explain_train_mini.py --mode real --arrays data/processed/v2/train_arrays_D.npz \
+                             --out-dir data/processed/v2/pilot_tiny_D     (CPU preview of feasibility check 2 on Recipe D v2)
+Reads:  data/processed/explain_mini/sequences.npz, or the npz named by --arrays (keys positives, positive_split, negatives,
+        negative_split, as written by scripts/dump_training_arrays.py)
+Writes: <out-dir>/model_<mode>.pt, train_<mode>.json (default out-dir data/processed/explain_mini)
 real: the epoch with the best validation AUROC is kept.
 null: train labels are shuffled once; training runs for a fixed number of epochs and the
       final weights are kept, because validation labels carry no signal to select on.
@@ -46,12 +49,16 @@ def main():
     parser.add_argument("--max-epochs", type=int, default=20)
     parser.add_argument("--epochs", type=int, default=None, help="null mode: fixed epoch count")
     parser.add_argument("--limit-per-class", type=int, default=None)
+    parser.add_argument("--arrays", default=str(OUT / "sequences.npz"))
+    parser.add_argument("--out-dir", default=str(OUT))
     args = parser.parse_args()
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
 
     torch.set_num_threads(5)
     torch.manual_seed(SEED)
     rng = np.random.default_rng(SEED)
-    data = np.load(OUT / "sequences.npz", allow_pickle=True)
+    data = np.load(args.arrays, allow_pickle=True)
     x_train, y_train = load_split(data, "train")
     x_val, y_val = load_split(data, "val")
     x_test, y_test = load_split(data, "test")
@@ -99,8 +106,8 @@ def main():
         "test_auroc": round(auroc(model, x_test, y_test), 4),
         "history": history,
     }
-    torch.save(model.state_dict(), OUT / f"model_{args.mode}.pt")
-    (OUT / f"train_{args.mode}.json").write_text(json.dumps(result, indent=2))
+    torch.save(model.state_dict(), out_dir / f"model_{args.mode}.pt")
+    (out_dir / f"train_{args.mode}.json").write_text(json.dumps(result, indent=2))
     print({k: v for k, v in result.items() if k != "history"})
 
 

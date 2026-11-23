@@ -38,7 +38,10 @@ The old pooled-SD version is gone from the script. `recipes/metrics.py` is untou
   regression (not optimized) still gives 0.589 for D and 0.877 for Recipe C on the same promoters.
 - For your statistics: the C and D arrays in `data/processed/v2/` hold the same 9,174 promoters (train 5,899, val 1,483,
   test 1,792). The study set has no CpG-island-rich promoters (mean CpG count 12), so H2 has no D side for GC-rich ones.
-- Details: `docs/deviations.md` entry 10 and `docs/autonomous_decisions.md` A42 to A49.
+- CPU preview of the AUROC gate (tiny CNN from Phase 2, one seed, not the real check): real versus Recipe C 0.921, real versus
+  Recipe D v2 0.631 against the 0.80 gate. The D score is about the same with the old v1 partners (0.653), so it is not caused
+  by the new matching. The real check needs the servers.
+- Details: `docs/deviations.md` entry 10 and `docs/autonomous_decisions.md` A42 to A50.
 
 ## 4. Config changes
 - `matching.limits` and `matching.caliper_sd` hold the proposal's limits. Two Tier 1 limits were raised by the pilot

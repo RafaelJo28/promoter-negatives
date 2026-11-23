@@ -30,7 +30,8 @@ says what was decided, what else was possible, why, and what changing it costs.
 | 2.1, 2.2 explanation pipeline, CPU | ran end to end, **feasibility check 3 NOT met** (A38) |
 | 3.1 CNN and training script | done, tested |
 | 5.1 to 5.3 queue, monitoring, service | done, tested on CPU, not on GPU servers |
-| 3.2, 3.3, 3.5, 4.1, 5.4 | not attempted (GPU, L2). 3.4 cannot happen before 3.2 and 3.3 |
+| 3.2 Pilot, CPU preview with the tiny CNN | real-versus-C 0.921, real-versus-D v2 0.631 against the 0.80 gate (A50). Not the real check |
+| 3.2 (real CNN), 3.3, 3.5, 4.1, 5.4 | not attempted (GPU, L2). 3.4 cannot happen before 3.2 and 3.3 |
 | 4.2 MoDISco and Tomtom per run | code exists from Phase 2 (`explain/motif_discovery.py`), not wired as a queue stage |
 | 4.3 JSON per run for Jovanney | not done: the agreed format is not in the repo and the family mapping is Jovanney's (D6) |
 | 6 Write-up | first draft of the Recipe D, controls, ethics and limits sections, two figures. Release and later sections wait for results |
@@ -421,3 +422,35 @@ criterion. Use `--arrays-dir data/processed/v2` with the worker. The v1 arrays a
 
 1,607 of the 3,065 TATA promoters are covered. The study set holds no CpG-island-rich promoters: mean CpG count is 12 against 56
 for the promoters left out. Cost to change: rerun the three `dump_training_arrays` commands, about 2 minutes.
+
+### A50. CPU pilot with the tiny CNN, a preview of feasibility check 2: real-versus-C passes, real-versus-D v2 does not
+Set-up: the Phase 2 `TinyPromoterCNN` (about 24k parameters) with the P6 recipe (seed 7, AdamW learning rate 2e-3, weight decay
+1e-2, batch 128, random 561-letter crops, fixed centre crop to evaluate, best validation epoch kept, patience 3, at most 20
+epochs), trained on the v2 arrays (9,174 pairs: 11,798 training, 2,966 validation, 3,584 test sequences), one seed each, on the
+Mac's CPU (about 5 seconds per epoch). `scripts/explain_train_mini.py` gained `--arrays` and `--out-dir` (defaults unchanged).
+**This is not check 2.** That check uses the final architecture on the servers, and the gate is test AUROC of at least 0.80 for
+both recipes.
+
+| Negatives | Promoters | Test AUROC | Validation | Train | Kept epoch |
+|---|---|---|---|---|---|
+| Recipe C | 9,174 | **0.921** | 0.917 | 0.957 | 19 |
+| Recipe D v2 | 9,174 | **0.631** | 0.627 | 0.722 | 8 |
+| Recipe D v2a (nearest on 96 values, no bias correction) | 9,174 | 0.669 | 0.688 | 0.808 | 15 |
+| Recipe D v1 partners | 9,130 (covered by both v1 and v2) | 0.653 | 0.657 | 0.763 | 11 |
+
+Reading:
+- The D score hardly depends on the matching version (0.653, 0.669, 0.631) although the composition classifier fell from 0.69
+  to 0.65 to 0.495. So v2's matching did not remove a signal the model was using. The difficulty belongs to separating real
+  promoters from natural genome windows with this small model and this much data.
+- The tiny CNN overfits on D (train 0.72 to 0.81 against validation 0.63 to 0.69) and on v1 it does not beat the
+  composition-only logistic regression (0.653, against 0.693 for that classifier on the larger, GC-richer set of 12,754
+  promoters, so the two numbers are not on identical promoters). It is under-powered here, so missing 0.80 is weak evidence
+  about the final CNN.
+- One seed each, and seed-to-seed spread was not measured.
+- It does not show whether the final CNN passes check 2. The check stays untested.
+- Untested lever: the v2 population has 5,899 training pairs, about a third of the 18,942 available for all promoters, and less
+  data may limit how well D can be learned.
+- If the final CNN also stays under 0.80 on D, the proposal's response is to reassess feasibility, and D runs below 0.80 would
+  not enter the explanation analysis (Ch. V D).
+
+Files: `data/processed/v2/pilot_tiny_{C,D}/` and `data/processed/v2/ablation/`.

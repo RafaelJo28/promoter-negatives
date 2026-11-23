@@ -156,6 +156,20 @@ and is not recorded anywhere. Nicholas to restate them.
 
 ---
 
+## D17. Recipe D v2 amendment ("plan 1") — approved to build, not yet accepted
+
+Agreed in conversation on 2026-11-23: keep Recipe D as natural windows more than 1,000 letters from a TSS, study only the
+promoters with GC at or below the 40th percentile, and extend the matching (all 96 composition values, then a per-GC-quartile
+bias correction). Nicholas said not to involve the supervisors for now.
+
+Still open:
+- **Acceptance.** Nicholas has not yet answered "accept v2" after reading `docs/autonomous_decisions.md` A46, whose caveat is that
+  the classifier grade tests the optimizer (AUROC 0.495) and only the trinucleotide check (0.589) is independent.
+- **Supervisor review.** The change was designed after Recipe D v1 was graded, so it is deviation 10 in `docs/deviations.md`.
+- **Pilot gate.** A CPU preview of feasibility check 2 is in A50. The real check still needs the GPU servers.
+
+---
+
 ## Settled earlier
 
 - **Data:** hg38 (md5 `1c9dcadd…`), EPDnew BED, 7 Hadad CSVs downloaded and verified.
