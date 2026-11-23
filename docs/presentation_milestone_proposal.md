@@ -126,3 +126,42 @@ because the architecture and settings are not frozen until after the GPU pilot.
 **Slide 5 ("Recipe D, Attempt 2"), speaker line:** replace "Other checks can still tell them apart a little: the untuned check scores 0.59 and the small CNN scores 0.63." with "Other checks can still tell them apart somewhat: the untuned check scores 0.59 and the full-size CNN scores 0.68."
 
 **Slide 7 ("Next Steps"), box "The 0.80 rule":** "In the CPU preview the full-size CNN scored 0.68 on Recipe D. If the formal check on the servers also stays under 0.80, we reassess feasibility. Those runs stay out of the explanation analysis." Add the same first sentence to the speaker notes.
+
+## 9. Review of `Compbio Presentation Milestone_EDIT.pdf` (8 pages, saved 09:26): merge the two Recipe D slides and add a status table
+
+All numbers on the eight slides match our files, and the structure (intro, 6 content slides, Thank-you) is correct. Changes requested by Nicholas:
+
+**a. Plain meaning of "1,500 of 1,500 sampled match the published benchmark exactly".** We rebuilt each promoter ourselves: take its start-site
+coordinate from EPDnew and cut 300 letters before and 300 after from the human genome (601 letters). Hadad et al. published their own list of
+promoter sequences. We asked whether each of our sequences is identical, letter for letter, to one in their list. We first tested 1,500 randomly
+chosen promoters at cut points shifted by -2 to +2 letters. Only the unshifted cut matched (1,500 of 1,500, against 0 or 1 at the shifted
+ones). Then we tested all of them: **all 29,598 matched** (`hg38_validation_report.json`, `epd_windows_in_positive_data`), and every published
+positive matched one of ours. So the slide undersells the result. Replace it with: "All 29,598 rebuilt promoters match the published
+benchmark letter for letter." The check ignores the lower-case marking of repeats.
+
+**b. Merge the two Recipe D slides into one (content slides stay at 6).**
+- Headline: "Recipe D: attempt 1 failed, attempt 2 works for the lowest-GC 40% of promoters"
+- Subtitle: "Recipe D: for each promoter, a real stretch of DNA from elsewhere in the genome that looks like it. GC = the share of letters that are G or C."
+- Left card, **Attempt 1: Rejected**: **43%** of promoters found a lookalike (70% needed). **6%** in the most GC-rich quarter (50% needed). One line: "GC-rich DNA far from gene starts is rare. Loosening the 1,000-letter rule to 300 adds under 4 points."
+- Right card, **Attempt 2: Tier 2**: **9,174** promoters matched (77% of the low-GC set). A composition-only judge scores **0.50**, a coin flip (attempt 1: 0.69). One line: "Study the lowest-GC 40%, match on 96 measurements instead of 12, cancel a small error every pick shared."
+- Bottom strip, **Honest limits**: "We changed the plan after attempt 1 failed, so it is reported as a deviation. It covers low-GC promoters only, 31% of all. An untuned check still shows a small gap: 0.59, against 0.88 for Recipe C."
+- Drop: the coverage chart, the "96 measurements" tile and the "Why it failed" box. The two cards carry the story. Time: 2:30.
+- Speaker notes: join the two slides' paragraphs in this order: definition and why we match on GC, attempt 1 numbers, the stand-in story, attempt 2 changes, the 0.50 coin flip with the 0.59 and 0.68 caveat, the three honest limits. Keep the three "If asked" answers (distance rule, Tier 1 against Tier 2, all promoters).
+
+**c. New slide 2: a status table against the whole project.** Headline: "Where we are against the whole project: 3 done, 3 in progress, 2 not started". Columns: Task, Expected result, Status.
+
+| Task | Expected result | Status |
+|---|---|---|
+| Data and leak-aware split | Positives match the published benchmark. No promoter sits in two sets. | **Done** |
+| Recipe C: scrambled negatives | Composition kept, passes the strictest test (Tier 1) | **Done** |
+| Recipe D: natural negatives | Passes the agreed matching limits | **Done**: attempt 2, Tier 2, low-GC promoters |
+| Decision rules and statistics code | Rules fixed before results, margin δ set by a power simulation | **In progress**: δ pending approval |
+| Pipeline and small-model checks | Both recipes reach AUROC 0.80, the TATA box is found, a killed job resumes | **In progress**: CPU previews C 0.93, D 0.68. TATA not found. Resume dry run passed. |
+| Full training | 31 CNN runs (10 per recipe, 10 fingerprint, 1 label-shuffle), promoter CNNs reach AUROC 0.80 | **Not started**: needs GPU |
+| Motif analysis and statistics on trained runs | Motif families compared within and across recipes: different, same or inconclusive | **Not started**: needs the GPU runs |
+| Report and release | Results, deviations, code and seeds | **In progress**: draft sections written |
+
+Speaker line: "Eight tasks make up the whole project. Three are done, three are in progress, and two have not started because they need GPU access."
+Colour the status cells (green, amber, grey) and add the counts as a strip. Time: 1:15.
+
+**d. New order and times (about 8:20).** 1 Intro 0:10 | 2 Status table 1:15 | 3 Foundations 1:00 | 4 Decision rules 0:45 | 5 Recipe D 2:30 | 6 Can a CNN learn it? 1:30 | 7 Next steps 1:00 | 8 Thank you 0:10.
