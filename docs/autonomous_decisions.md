@@ -508,3 +508,33 @@ Reading:
   at 100% vary by about 0.02 (0.626, 0.660, 0.626). For Recipe C, the best epoch was the 40-epoch cap at 25% and 50%, so those two points are
   underestimates and Recipe C's real curve is flatter than shown. Recipe D never reached the cap (5 to 23 epochs).
 - The first Recipe C run took 4,620 s only because the laptop slept during it.
+
+### A54. More negatives per promoter (D19 option 3, tested) and a simple letter-pattern baseline: Recipe D plateaus near 0.68 to 0.70
+Set-up: `scripts/make_recipe_d_v2_extra.py` gave every covered training promoter up to 4 more natural matches, chosen with the same procedure
+(Tier 2 box, nearest on 96 values, bias correction per GC quartile), never reusing or overlapping an earlier partner. Later passes found
+fewer matches (91%, 86%, 83% and 81% of the 5,899 training promoters; 60% in the most GC-rich quarter in pass 4) and their balance is looser
+(largest leftover bias 0.2 to 0.3 against 0.05 in the main build). `scripts/analysis_extra_negatives.py` trained the tiny CNN with 1, 2, 3 and 5
+negatives per training promoter (positives weighted to keep the classes balanced), 2 seeds each, scored on the original one-to-one validation and
+test sets.
+
+| Negatives per training promoter | Validation AUROC | Test AUROC |
+|---|---|---|
+| 1.00 (baseline) | 0.652 | 0.665 +/- 0.036 (0.640 and 0.691) |
+| 1.91 | 0.633 | 0.634 +/- 0.004 |
+| 2.77 | 0.649 | 0.650 +/- 0.023 |
+| 4.41 | 0.672 | 0.684 +/- 0.003 |
+
+Baseline with no neural network: a logistic regression on 4-mer and 5-mer frequencies gives test AUROC 0.665 and 0.697 on Recipe D v2, and 0.919
+and 0.936 on Recipe C (same promoters, same splits).
+
+Reading:
+- The best setting (4.4 negatives per promoter) is 0.02 above the baseline mean, which is inside the baseline's own seed-to-seed spread. It is not a
+  clear lift. Its two runs agree closely, so it may be a little more stable.
+- The tiny CNN with 4.4 negatives (0.684), the full-size CNN with one (0.683) and a 5-mer logistic regression (0.697) all land at 0.68 to 0.70. On
+  Recipe C the CNNs and the 5-mer regression also agree (0.92 to 0.94). So neural networks add little beyond letter-pattern counts here.
+- The signal that separates real low-GC promoters from composition-matched natural DNA is therefore weak at this sample size for these model
+  types, or the "negatives" hide regulatory DNA (plausible, because GC- and CpG-rich DNA far from annotated starts is rare and often unannotated
+  regulatory DNA; this is outside knowledge and untested here). Further CNN tuning is unlikely to reach 0.80.
+- The trigger proposed on 2026-11-23 (full-size validation AUROC under 0.75 means switch the method) is effectively met: the full-size run's best
+  validation AUROC was 0.668. A full-size run with 4.4 negatives was not made (about 5 hours on this CPU).
+- Seed-to-seed spread of the tiny CNN on Recipe D is about 0.03, so earlier single-run numbers (0.63, 0.65, 0.67) are within noise of each other.

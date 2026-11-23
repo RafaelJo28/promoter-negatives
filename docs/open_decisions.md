@@ -215,6 +215,17 @@ Options, in the order to try them:
 
 Needs Nicholas, then the supervisors if option 3 or 4 is reached.
 
+**Update after A54 (2026-11-23, Nicholas: do not lower 0.80, do not prefer "inconclusive", no GPU for now):** more negatives per promoter did not
+rescue Recipe D (test AUROC 0.665 to 0.684), and a simple 5-mer logistic regression reaches 0.697, so every model type plateaus near 0.70. Next
+candidates, in order:
+- **A. Hard-negatives check (about 20 minutes, read-only).** Take the full-size Recipe D model, score the validation and test negatives, and see
+  whether the negatives it scores as most promoter-like sit nearer to annotated start sites, or share other traits, than the rest. If so, the
+  ceiling is partly hidden regulatory DNA among the negatives.
+- **B. Cleaner natural negatives (a new method for D).** Also exclude candidate windows that overlap annotated regulatory elements, rematch, and
+  check coverage and the learning score. Needs a public annotation download and is a change from the plan.
+- **C. A pretrained genomic model for both recipes.** Recipe C is retrained too. It may break the 0.70 ceiling because it brings outside knowledge,
+  but the pattern-finding stage would likely need the GPU computers.
+
 ---
 
 ## Settled earlier
