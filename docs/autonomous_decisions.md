@@ -570,3 +570,27 @@ this positional information.
 Reading: position helps the tiny CNN a little (best runs 0.71 to 0.72), but it stays well under the 0.77 to 0.79 of the linear positional model. One
 12-bin run stopped at epoch 5 on an unlucky start, which is why its spread is large. The next test is a shallow model built like the linear one (one
 layer of pattern detectors pooled by region), `ShallowPositionalCNN`.
+
+### A56. Shallow position-aware CNN and a pre-declared tuning grid: Recipe D plateaus at about 0.79, just under the 0.80 bar (D19, 2026-11-23)
+`ShallowPositionalCNN` (`explain/tiny_cnn.py`): one layer of pattern detectors, each pooled (maximum and mean) inside each of N equal regions of the
+561-letter window, then a linear layer. About 5,000 settings in the base version. Recipe D v2 arrays, 3 seeds per variant, same training recipe as the
+earlier tiny-CNN runs (AdamW, random 561-letter crops, early stopping on validation AUROC). Variants were fixed before running and are all reported.
+
+| Variant | What it is | Validation AUROC | Test AUROC |
+|---|---|---|---|
+| base_6 | 128 detectors of width 7, 6 regions | 0.785 | 0.779 +/- 0.005 |
+| base_12 | the same, 12 regions | 0.780 | 0.784 +/- 0.002 |
+| wide_12 | 256 detectors | **0.786** | 0.787 +/- 0.003 |
+| multiscale_12 | widths 5, 9 and 15 side by side | 0.777 | 0.788 +/- 0.005 |
+| fine_24 | 24 regions | 0.784 | 0.788 +/- 0.001 |
+| hidden_12 | a hidden layer before the answer | 0.554 | 0.557 +/- 0.057 |
+
+Reading:
+- By the rule set beforehand (pick by validation), wide_12 wins with validation 0.786. **No variant reaches 0.80 on validation or test.** The position finding
+  stands (0.65 to 0.69 for position-blind CNNs, about 0.79 here), but Recipe D is still about 0.012 short of the bar.
+- Five variants agree within 0.01 and match the plain logistic regression that counts 4-letter patterns by region (test 0.788). That points to a ceiling
+  for pattern-by-region information on this data, and not to a tuning problem.
+- hidden_12 is a training failure (the runs stopped at epoch 1 or 2), not evidence about the idea. It is reported and not retried.
+- The evaluation sets are small: the standard error of an AUROC near 0.79 on 1,792 test pairs is about 0.01, so 0.788 against 0.80 is about one standard error.
+  That does not make it a pass, and the bar is not changed.
+- Seeds cannot be compared on timing: one multiscale run shows 2,651 s only because the laptop slept.

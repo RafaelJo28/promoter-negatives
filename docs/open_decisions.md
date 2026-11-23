@@ -215,6 +215,11 @@ Options, in the order to try them:
 
 Needs Nicholas, then the supervisors if option 3 or 4 is reached.
 
+**Update after A55 and A56 (2026-11-23):** a position-aware CNN reaches about 0.79 on Recipe D (position-blind CNNs: 0.65 to 0.69), 0.012 under the bar.
+Next, in order: (a) train the same position-aware model on Recipe C, which is needed for a fair comparison anyway; (b) check that the position signal is
+not an unmatched composition leak (for example by running the composition classifier with position-aware features); (c) a deeper position-aware model
+(about an hour per run on this CPU) to see whether extra depth captures longer-range structure; (d) only then the options that need the supervisors.
+
 **Update after A54 (2026-11-23, Nicholas: do not lower 0.80, do not prefer "inconclusive", no GPU for now):** more negatives per promoter did not
 rescue Recipe D (test AUROC 0.665 to 0.684), and a simple 5-mer logistic regression reaches 0.697, so every model type plateaus near 0.70. Next
 candidates, in order:

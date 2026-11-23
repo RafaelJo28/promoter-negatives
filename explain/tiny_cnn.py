@@ -58,24 +58,30 @@ class TinyPromoterCNN(nn.Module):
 
 
 class ShallowPositionalCNN(nn.Module):
-    """One layer of pattern detectors, pooled inside each of position_bins regions of the window, then a linear layer.
+    """Pattern detectors pooled inside each of position_bins regions of the window, then a linear layer (or a small hidden layer).
 
     It is the learnable version of counting short patterns region by region, which a plain logistic regression already does at
-    0.77 to 0.79 AUROC on Recipe D (docs/autonomous_decisions.md A55).
+    0.77 to 0.79 AUROC on Recipe D (docs/autonomous_decisions.md A55). kernel_sizes (odd numbers) gives several detector widths side by side.
     """
 
-    def __init__(self, channels=128, kernel_size=6, position_bins=6, dropout=0.3):
+    def __init__(self, channels=128, kernel_size=7, position_bins=6, dropout=0.3, kernel_sizes=None, hidden=None):
         super().__init__()
-        self.conv = MatmulConv1d(4, channels, kernel_size)
+        kernels = tuple(kernel_sizes) if kernel_sizes else (kernel_size,)
+        assert all(k % 2 == 1 for k in kernels), "MatmulConv1d keeps the length only for an odd kernel"
+        self.convs = nn.ModuleList([MatmulConv1d(4, channels, k) for k in kernels])
         self.position_bins = position_bins
         self.dropout = nn.Dropout(dropout)
-        self.head = nn.Linear(2 * channels * position_bins, 1)
+        features = 2 * channels * len(kernels) * position_bins
+        self.head = nn.Linear(features, 1) if hidden is None else nn.Sequential(
+            nn.Linear(features, hidden), nn.ReLU(), nn.Dropout(dropout), nn.Linear(hidden, 1))
 
     def forward(self, x):
-        h = torch.relu(self.conv(x))
-        pooled = torch.cat([nn.functional.adaptive_max_pool1d(h, self.position_bins).flatten(1),
-                            nn.functional.adaptive_avg_pool1d(h, self.position_bins).flatten(1)], dim=1)
-        return self.head(self.dropout(pooled))
+        pooled = []
+        for conv in self.convs:
+            h = torch.relu(conv(x))
+            pooled += [nn.functional.adaptive_max_pool1d(h, self.position_bins).flatten(1),
+                       nn.functional.adaptive_avg_pool1d(h, self.position_bins).flatten(1)]
+        return self.head(self.dropout(torch.cat(pooled, dim=1)))
 
 
 def one_hot(base_indices):

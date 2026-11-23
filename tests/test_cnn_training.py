@@ -92,3 +92,12 @@ def test_shallow_positional_cnn_gives_one_logit_per_window():
     from explain.tiny_cnn import ShallowPositionalCNN
     model = ShallowPositionalCNN(channels=8, kernel_size=5, position_bins=4).eval()
     assert model(torch.randn(3, 4, 561)).shape == (3, 1)
+
+
+def test_shallow_positional_cnn_default_keeps_the_561_letter_crop_and_refuses_an_even_kernel():
+    import pytest
+    import torch
+    from explain.tiny_cnn import ShallowPositionalCNN
+    assert ShallowPositionalCNN(position_bins=6).eval()(torch.randn(2, 4, 561)).shape == (2, 1)
+    with pytest.raises(AssertionError):
+        ShallowPositionalCNN(kernel_size=6)
