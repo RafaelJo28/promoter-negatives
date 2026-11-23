@@ -41,7 +41,9 @@ Three columns, one conclusion each:
 - Say: "Everything we need on the Recipe C side is done and checked."
 
 ### Slide 4. We wrote the rules for "different", "same" and "inconclusive" before seeing results
-Keep today's slide 9 in simplified form: three outcomes with one line of rule each, and the label "Preliminary: the power simulation is being rerun". This is Jovanney's slide, so he confirms the wording and the power numbers.
+Keep today's slide 9 in simplified form: three outcomes with one line of rule each, and the label "Preliminary" until Jovanney confirms the rerun. Its numbers match `sim_power.txt` (150 simulated experiments per scenario, within-recipe SD 0.098 to 0.121, δ at half the SD of 0.049 to 0.061).
+- **Optional line for students (a simulation, not real data):** with no real recipe effect the rules said "same" in 86 to 89% of simulated experiments and "different" in 0%. With a large effect they said "different" in 47 to 68%. This shows the rules do not raise false alarms and can detect a large effect.
+- This is Jovanney's slide, so he confirms the wording.
 
 ### Slide 5. Attempt 1 failed: DNA far from gene starts rarely looks like a GC-rich promoter
 - Each promoter needs a natural lookalike from DNA at least 1,000 letters from any known gene start, so we do not pick a hidden promoter.
@@ -101,6 +103,7 @@ Keep today's slide 9 in simplified form: three outcomes with one line of rule ea
 | Independent check | trinucleotide regression 0.589 for D v2, 0.877 for Recipe C on the same promoters | `check1_D_v2_tier2.json`, `check1_C_v2_covered.json` |
 | CPU preview, small CNN | Recipe C 0.92, D v2 0.63 (D with v2a partners 0.67, v1 partners 0.65) | A50 |
 | Explanation chain | best TBP rank 215 of 1,019; 26 patterns in the null model against 11; ISM mean absolute score 0.121 against 0.035 | P13 |
+| Power simulation | 150 simulated experiments per scenario; within-recipe SD 0.098 to 0.121; δ at half the SD 0.049 to 0.061; no effect: "same" 0.86 to 0.89 and "different" 0.00; large effect: "different" 0.47 to 0.68 | `sim_power.txt` (repository root in Nicholas's copy, `data/processed/sim_power.txt` on `origin/main`) |
 | Fault tolerance dry run | killed after epoch 2, resumed with the same seed, valid marker file | A41 |
 | Tests and runs | 103 tests passing; 20 + 10 + 1 = 31 training runs planned | `pytest tests`, `configs/config.yaml` |
 
@@ -114,6 +117,6 @@ Keep today's slide 9 in simplified form: three outcomes with one line of rule ea
 - "Fault tolerance is verified." Only a dry run on synthetic data has been done.
 
 ## 6. Open items
-- Jovanney has not yet confirmed the power-simulation numbers. `data/processed/sim_power.txt`, cited on today's evidence slide, is not in Nicholas's copy of the repository, so drop that citation unless he confirms the file.
+- `sim_power.txt` was found in the repository root and its numbers match slide 9 of today's deck. It is untracked on branch `recipe-d`, and `origin/main` keeps it at `data/processed/sim_power.txt`, which is the path the evidence slide cites. Jovanney still needs to confirm that this file is the rerun output and that δ is approved, so the slide keeps its "preliminary" label.
 - The lecturer is in the room, so the Recipe D change is disclosed on slide 6 and labelled a deviation. That is the proposal's own rule for changes after results.
 - The final-architecture CPU pilot is optional for slide 7 and was still running when this was written.
