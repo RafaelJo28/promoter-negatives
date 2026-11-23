@@ -264,7 +264,9 @@ regression gives 0.589 for D (0.693 for v1) and 0.877 for C on the same promoter
 - **CPU preview.** [Measured] A tiny CNN (24k parameters, one seed) reached **0.92** on Recipe C and **0.63** on Recipe D v2. With
   the v2a partners it reached 0.67 and with the v1 partners 0.65, so the better matching did not cause the low D score. The tiny
   CNN overfits and is weak evidence about the final CNN. See `figures/pilot_auroc.png` and `docs/autonomous_decisions.md` A50.
-- **Final-architecture CPU pilot.** Running at the time of writing. Its result is recorded in `docs/progress_update.md` section 7.
+- **Final-architecture CPU pilot.** [Measured] The final CNN, about 8 times larger, reached **0.93** on Recipe C and **0.68** on Recipe D
+  v2. It helps Recipe D only a little, and its validation score levels off while its training loss keeps falling. So the evidence
+  leans toward the data and the task, not model size, though it is not proven (one seed, untuned settings).
 
 ---
 

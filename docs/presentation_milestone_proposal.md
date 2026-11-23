@@ -38,7 +38,11 @@ this brings it to the cap of 6.
 
 **e. Speaker-note fixes after the cut.** Slide 2 "If asked, where are the details?" should point to the earlier deck (`Presentation Milestone.pdf`, slides 5 to 8) because this file has no appendix. "The old slide 8 controls" becomes "the Check 1 slide in the earlier deck".
 
-**f. Figure placeholders.** Slide 4: `recipe_d_coverage_tier2.png`. Slide 6: `pilot_auroc.png` (add the final-CNN line only if the pilot has finished). Slide 5 keeps its drawn two-bar graphic.
+**f. Figure placeholders.** Slide 4: `recipe_d_coverage_tier2.png`. Slide 6: `pilot_auroc.png` (now shows both models). Slide 5 keeps its drawn two-bar graphic.
+
+**g. Slide 6 (Can a CNN learn it?): the final-CNN pilot has finished.** Add the line "Final CNN on the CPU: Recipe C 0.93, Recipe D 0.68".
+Replace the speaker sentence "we do not yet know whether that is the small model or the data" with "A model 8 times larger scores only 0.68
+on Recipe D, so model size is not the main limit. The data or the task may be." The formal check on the final settings still needs the GPU servers.
 
 ## 3. Plain-words kit (for the students)
 
@@ -64,7 +68,7 @@ this brings it to the cap of 6.
 | Distance rule | 45.2% at 500 letters, 46.7% at 300, 72.4% with no rule | A40 |
 | D attempt 2 | 11,906 promoters (GC at most 0.594), 9,174 covered (77.1%), worst quartile 55.6%; mean SMD 0.021, KS 0.030, strata 0.061, dinucleotide 0.033, judge 0.495 (upper 0.509) | `recipe_d_v2_tier2_report.json`, `check1_D_v2_tier2.json` |
 | Independent check | trinucleotide regression 0.589 for D v2, 0.877 for Recipe C on the same promoters | `check1_D_v2_tier2.json`, `check1_C_v2_covered.json` |
-| CPU preview, small CNN | Recipe C 0.92, D v2 0.63 (D with v2a partners 0.67, v1 partners 0.65) | A50 |
+| CPU previews | small CNN: Recipe C 0.92, D v2 0.63 (D with v2a partners 0.67, v1 partners 0.65). Final CNN (193k parameters, 8 times larger): C 0.93, D v2 0.68 | A50, A51 |
 | Explanation chain | best TBP rank 215 of 1,019; 26 patterns in the null model against 11; ISM mean absolute score 0.121 against 0.035 | P13 |
 | Power simulation | 150 simulated experiments per scenario; within-recipe SD 0.098 to 0.121; δ at half the SD 0.049 to 0.061; no effect: "same" 0.86 to 0.89 and "different" 0.00; large effect: "different" 0.47 to 0.68 | `sim_power.txt` (repository root in Nicholas's copy, `data/processed/sim_power.txt` on `origin/main`) |
 | Fault tolerance dry run | killed after epoch 2, resumed with the same seed, valid marker file | A41 |
@@ -82,7 +86,7 @@ this brings it to the cap of 6.
 ## 6. Open items
 - `sim_power.txt` was found in the repository root and its numbers match slide 9 of today's deck. It is untracked on branch `recipe-d`, and `origin/main` keeps it at `data/processed/sim_power.txt`, which is the path the evidence slide cites. Jovanney still needs to confirm that this file is the rerun output and that δ is approved, so the slide keeps its "preliminary" label.
 - The lecturer is in the room, so the Recipe D change is disclosed on slide 6 and labelled a deviation. That is the proposal's own rule for changes after results.
-- The final-architecture CPU pilot is optional for slide 7 and was still running when this was written.
+- The final-architecture CPU pilot has finished (Recipe C 0.93, Recipe D 0.68, one seed, settings not frozen), so the optional slide line can be added.
 
 ## 7. Review of `Presentation_Milestone_v2.pptx` (8 slides, checked against our files; slide numbers are the file's, before the cut in section 2)
 

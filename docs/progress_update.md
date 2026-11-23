@@ -15,8 +15,8 @@ that is not in the proposal and was not tested here. **[Not done]** is work that
    promoters found a partner, and composition still separated the sets (classifier AUROC 0.69, limit 0.55).
 3. **A rebuilt Recipe D (v2) reaches Tier 2** on the 9,174 promoters with the lowest GC content. Every matching criterion meets
    Tier 1, and only coverage (77%) holds it at Tier 2. The change was made after v1 failed, so it is reported as deviation 10.
-4. **The tiny-CNN CPU pilot passes for Recipe C (0.92) and fails for Recipe D (0.63)** against the 0.80 gate. The final-architecture
-   CPU pilot is running (section 7).
+4. **The CPU pilots pass for Recipe C (0.92 tiny CNN, 0.93 final CNN) and fail for Recipe D (0.63 and 0.68)** against the 0.80 gate.
+   The evidence leans toward the data and task, not model size (section 7).
 5. **Nothing has run on the GPU servers yet.** Feasibility checks 2, 4 and 5 and all 31 training runs wait for access.
 
 ---
@@ -172,11 +172,17 @@ Scientifically it is gated by feasibility check 2 (real-versus-C and real-versus
   better matching did not cause the low score.
 - The tiny CNN overfits on D (train 0.72 to 0.81, validation 0.63 to 0.69), so it is weak evidence about the final CNN (A50).
 
-**PromoterCNN, final architecture, CPU** (64, 128, 128 channels, one seed per recipe, started 2026-11-23 07:23). The result decides
-whether the low D score is a model problem or a data problem. See the end of this section for the numbers once they are in A51.
+**PromoterCNN, final architecture** (193k parameters, about 8 times the tiny CNN, one seed per recipe, CPU, settings not frozen).
 
-<!-- PROMOTERCNN_RESULT -->
-*Status: running. After one epoch the Recipe C run has validation AUROC 0.894 (about 3.4 minutes per epoch on this Mac).*
+| Negatives | Test AUROC |
+|---|---|
+| Recipe C | **0.93** |
+| Recipe D v2 | **0.68** |
+
+- A model 8 times larger lifts Recipe D by only 0.05 (0.63 to 0.68) and stays 0.12 under the gate. Its validation score levels off
+  at 0.65 to 0.67 from epoch 3 while its training loss keeps falling, so it overfits.
+- So the evidence **leans toward the data and the task, not model size**. It is not proven: one seed, untuned settings, and data
+  volume was not varied (A51). The formal check 2 needs the GPU servers.
 
 ---
 
@@ -227,8 +233,8 @@ whether the low D score is a model problem or a data problem. See the end of thi
 | D15 and D16 content, still unrecorded | Nicholas |
 | Merge with `origin/main` (Git LFS commit may conflict in `data/raw`) | Nicholas and Jovanney |
 
-If the final CNN also stays under 0.80 on Recipe D, the proposal's response is to reassess feasibility, and D runs under 0.80
-would not enter the explanation analysis.
+The final CNN scored 0.68 on Recipe D in the CPU preview. If the formal check also stays under 0.80, the proposal's response is to
+reassess feasibility, and D runs under 0.80 would not enter the explanation analysis.
 
 ---
 
@@ -245,7 +251,7 @@ would not enter the explanation analysis.
 | v1 coverage | 16.9% (Tier 1), 43.1% (Tier 2) |
 | v2 population, covered | 11,906 promoters, 9,174 covered (77.1%) |
 | v2 composition classifier | AUROC 0.495, upper bound 0.509 |
-| Tiny-CNN pilot | C 0.92, D v2 0.63, gate 0.80 |
+| CPU pilots, tiny CNN and final CNN | C 0.92 and 0.93, D v2 0.63 and 0.68, gate 0.80 |
 
 ## 13. Where to read more
 - Plain-language walk-through of the whole Recipe D case: `docs/explainer_recipe_d.md`

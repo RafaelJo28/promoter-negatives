@@ -40,7 +40,8 @@ The old pooled-SD version is gone from the script. `recipes/metrics.py` is untou
   test 1,792). The study set has no CpG-island-rich promoters (mean CpG count 12), so H2 has no D side for GC-rich ones.
 - CPU preview of the AUROC gate (tiny CNN from Phase 2, one seed, not the real check): real versus Recipe C 0.921, real versus
   Recipe D v2 0.631 against the 0.80 gate. The D score is about the same with the old v1 partners (0.653), so it is not caused
-  by the new matching. The real check needs the servers.
+  by the new matching. With the final architecture on the CPU: Recipe C 0.93, Recipe D v2 0.68, so model size is not the main limit.
+  The formal check needs the servers.
 - Details: `docs/deviations.md` entry 10 and `docs/autonomous_decisions.md` A42 to A50.
 
 ## 4. Config changes
