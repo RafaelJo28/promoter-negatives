@@ -634,3 +634,14 @@ within 0.02, the edge story is incomplete for the CNN and this entry will say so
 **Selection risk, stated plainly.** About 25 model fits had their test AUROC read in the last two days (A55 and A56). Variants were picked on validation, but the idea of position
 came from a result that included test numbers. The five working variants agree within 0.01, so the 0.79 plateau is not a lucky pick, but the final number must come from one frozen
 configuration evaluated once more (see D19).
+
+**Addendum (same day): two letters, and Recipe C.** `scripts/analysis_start_site_dinucleotide.py`, `scripts/analysis_signal_map.py --width 2 --stride 1 --ks 1 2`.
+- Test AUROC from the letter pair at positions 299 and 300 alone (16 numbers, C = 1): **0.800** on Recipe D. The neighbouring pairs give 0.70 (298 to 299) and 0.75
+  (300 to 301), and pairs two or more letters away give 0.51 to 0.62. Single letters give 0.61 to 0.66 at the same spots.
+- CA is 38.6% of real test promoters at that spot and 6.4% of Recipe D negatives (ratio 6.1); TA 10.3% against 3.8%, CG 3.6% against 2.1%, TG 11.8% against 8.0%.
+- Recipe C negatives keep the same pair as their promoter (every pair's share is identical, score 0.500 at 299 and 300), but the pairs beside it give 0.60 to 0.61.
+  So a start-site pair cue exists in D and not in C. Outside knowledge, not tested here: this fits an initiator element at the start site.
+- Shallow CNN grid on Recipe C, same five variants, no tuning, 3 seeds (`position_cnn_shallow_C.json`): validation 0.955 to 0.965, test 0.950 (base_6), 0.953 (base_12),
+  0.957 (wide_12), 0.961 (multiscale_12), 0.950 (fine_24). Recipe D with the same grid: 0.779 to 0.788. The gap between recipes is about 0.17.
+- Not tested: whether the CNN's 0.79 uses this pair (the training crops are shifted by up to 20 letters, which blurs it). The controls base_1, base_5 and base_7 are running.
+- A 0.800 from two letters is on the bar and within one standard error (about 0.008) of it. It is not treated as clearing the learning gate: see D19.

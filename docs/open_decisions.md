@@ -231,6 +231,16 @@ candidates, in order:
 - **C. A pretrained genomic model for both recipes.** Recipe C is retrained too. It may break the 0.70 ceiling because it brings outside knowledge,
   but the pattern-finding stage would likely need the GPU computers.
 
+**Update after A57 (2026-11-23, late): a decision for Nicholas, not yet taken.** The shallow position-aware CNN reaches 0.79 on Recipe D (0.95 to 0.96 on
+Recipe C, same grid, no tuning). The signal sits at the start site: the two letters at positions 299 and 300 alone give test AUROC 0.800 from 16 numbers
+(a logistic regression), and the pair CA is 38.6% of real promoters against 6.4% of negatives. Recipe C leaves that pair identical in promoter and negative
+(score 0.500 there), so the two recipes differ in whether the start-site pair is a cue. The CNN trains on crops shifted by up to 20 letters (proposal
+Ch. V D), which blurs exactly this cue, and is tested on the unshifted centre.
+- This is consistent with known biology (outside knowledge: promoters often have a pyrimidine then A at the start site), so it is not read as a leak.
+- It also means a "pass" at 0.80 could be reached by reading two letters. That would clear the number and miss what the gate is for, so it is not used.
+- Open question for Nicholas, and probably the supervisors: judge the gate on the jittered CNN (0.79, as in the proposal), or also report a CNN trained
+  without the shift as a disclosed deviation. Both numbers would be reported either way. Controls for the shallow CNN (A57) are running first.
+
 ---
 
 ## D20. Hadad's negatives as a baseline (suggested by the lecturer) — OPEN
