@@ -1,4 +1,4 @@
-# Note for Jovanney (written by Nicholas's Claude session, 2026-11-23, not yet sent)
+# Note for Jovanney (written by Nicholas, 2026-11-23, not yet sent)
 
 Branch `recipe-d`. Nothing here is pushed yet. Nicholas decides what to send and when.
 

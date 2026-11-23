@@ -1,9 +1,11 @@
 """Figures for the Recipe D construction section of the report (light surface, PNG).
 
-Usage: python scripts/make_figures.py
+Usage: python scripts/make_figures.py [coverage gc radius matching pilot]   (default: all five)
 Reads:  data/processed/recipe_d_tier1_report.json, recipe_d_tier2_report.json, candidate_pool_stride601_all.npz,
-        splits/human_split_v1.csv, hg38
-Writes: docs/figures/recipe_d_coverage.png, docs/figures/gc_promoters_vs_genome.png
+        splits/human_split_v1.csv, hg38, docs/figures/data/radius_sweep.json, data/processed/check1_*.json,
+        data/processed/v2/pilot_* (tiny CNN and PromoterCNN pilot results; a missing result is left out)
+Writes: docs/figures/recipe_d_coverage.png, gc_promoters_vs_genome.png, radius_coverage.png,
+        matching_progression.png, pilot_auroc.png
 """
 import json
 import sys
@@ -96,10 +98,136 @@ def gc_figure():
     plt.close(fig)
 
 
+def bar_positions(n_groups, n_series, width=0.38):
+    x = np.arange(n_groups)
+    offsets = (np.arange(n_series) - (n_series - 1) / 2) * (width + 0.02)
+    return x, offsets, width
+
+
+def label_bars(ax, bars, values, fmt):
+    for bar, value in zip(bars, values):
+        if value is None or np.isnan(value):
+            continue
+        ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 0.012 * ax.get_ylim()[1], fmt.format(value),
+                ha="center", va="bottom", fontsize=8.5, color=INK, zorder=5,
+                bbox={"facecolor": SURFACE, "edgecolor": "none", "pad": 1.0})
+
+
+def grouped_bars(ax, categories, series, fmt):
+    """series: list of (label, values, colour). A value of None or NaN leaves that bar out."""
+    x, offsets, width = bar_positions(len(categories), len(series))
+    for (label, values, colour), offset in zip(series, offsets):
+        heights = [0 if v is None or np.isnan(v) else v for v in values]
+        bars = ax.bar(x + offset, heights, width, color=colour, label=label)
+        for bar, v in zip(bars, values):
+            if v is None or np.isnan(v):
+                bar.set_visible(False)
+        label_bars(ax, bars, values, fmt)
+    ax.set_xticks(x, categories)
+
+
+def legend_below(ax):
+    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2, labelcolor=INK_SECONDARY)
+
+
+RIGHT_MARGIN = 1.3
+
+
+def widen_right_for_labels(ax, n_groups):
+    ax.set_xlim(-0.6, n_groups - 0.4 + RIGHT_MARGIN)
+
+
+def reference_line(ax, y, text, style, n_groups):
+    """A dashed or dotted line across the plot with its label in the blank margin to the right of the last bars."""
+    ax.axhline(y, color=INK_SECONDARY, linestyle=style, linewidth=1)
+    ax.text(n_groups - 0.42, y, text, ha="left", va="center", fontsize=8.5, color=INK_SECONDARY,
+            bbox={"facecolor": SURFACE, "edgecolor": "none", "pad": 1.5})
+
+
+def radius_figure():
+    data = json.load(open(FIGURES / "data" / "radius_sweep.json"))
+    rows = data["rows"]
+    fig, ax = plt.subplots(figsize=(8, 4.6), facecolor=SURFACE)
+    style_axes(ax)
+    ax.set_ylim(0, 100)
+    grouped_bars(ax, [r["label"] for r in rows],
+                 [("All promoters", [r["overall"] for r in rows], BLUE),
+                  ("Highest GC quartile", [r["top_gc_quartile"] for r in rows], ORANGE)], "{:.1f}%")
+    widen_right_for_labels(ax, len(rows))
+    reference_line(ax, data["floors"]["overall"], "Tier 2 minimum,\nall promoters 70%", "--", len(rows))
+    reference_line(ax, data["floors"]["per_quartile"], "Tier 2 minimum,\neach quartile 50%", ":", len(rows))
+    ax.set_ylabel("Promoters with a Recipe D partner (%)", color=INK_SECONDARY)
+    ax.set_title("Lowering the TSS distance barely raises coverage", loc="left", color=INK, fontsize=12, fontweight="bold")
+    legend_below(ax)
+    fig.tight_layout()
+    fig.savefig(FIGURES / "radius_coverage.png", dpi=200, facecolor=SURFACE, bbox_inches="tight")
+    plt.close(fig)
+
+
+def check_value(name, key):
+    check = json.load(open(PROCESSED / f"check1_{name}.json"))
+    if key == "classifier":
+        return check["classifier"]["auroc"]
+    return check["trinucleotide_logistic_auroc"]["test"]
+
+
+def matching_figure():
+    versions = [("v1\nall promoters", "D_tier2"), ("v2a\nnearest on 96", "D_v2a_tier2"),
+                ("v2\nbias-corrected", "D_v2_tier2"), ("Recipe C\n(same promoters)", "C_v2_covered")]
+    fig, ax = plt.subplots(figsize=(8, 4.6), facecolor=SURFACE)
+    style_axes(ax)
+    ax.set_ylim(0, 1.0)
+    grouped_bars(ax, [label for label, _ in versions],
+                 [("Composition classifier (graded, tuned on)", [check_value(n, "classifier") for _, n in versions], BLUE),
+                  ("Trinucleotide regression (not tuned)", [check_value(n, "trinucleotide") for _, n in versions], ORANGE)],
+                 "{:.3f}")
+    widen_right_for_labels(ax, len(versions))
+    reference_line(ax, 0.5, "chance 0.50", ":", len(versions))
+    reference_line(ax, 0.55, "Tier 2 limit 0.55", "--", len(versions))
+    ax.set_ylabel("AUROC, real promoters against the negatives", color=INK_SECONDARY)
+    ax.set_title("Matching removed the tuned signal, not the untuned one", loc="left", color=INK, fontsize=12, fontweight="bold")
+    legend_below(ax)
+    fig.tight_layout()
+    fig.savefig(FIGURES / "matching_progression.png", dpi=200, facecolor=SURFACE, bbox_inches="tight")
+    plt.close(fig)
+
+
+def pilot_value(relative_path):
+    path = PROCESSED / "v2" / relative_path
+    return json.load(open(path))["test_auroc"] if path.exists() else float("nan")
+
+
+def pilot_figure():
+    sets = [("Recipe C", "pilot_tiny_C/train_real.json", "pilot_promotercnn/C_seed101/result.json"),
+            ("Recipe D v2", "pilot_tiny_D/train_real.json", "pilot_promotercnn/D_seed201/result.json"),
+            ("D with v2a\npartners", "ablation/pilot_tiny_D_v2a/train_real.json", None),
+            ("D with v1\npartners", "ablation/pilot_tiny_D_v1/train_real.json", None)]
+    tiny = [pilot_value(t) for _, t, _ in sets]
+    full = [pilot_value(f) if f else float("nan") for _, _, f in sets]
+    series = [("Tiny CNN, 24k parameters", tiny, BLUE)]
+    if not all(np.isnan(full)):
+        series.append(("PromoterCNN, final architecture", full, ORANGE))
+    fig, ax = plt.subplots(figsize=(8, 4.6), facecolor=SURFACE)
+    style_axes(ax)
+    ax.set_ylim(0, 1.0)
+    grouped_bars(ax, [label for label, _, _ in sets], series, "{:.2f}")
+    widen_right_for_labels(ax, len(sets))
+    reference_line(ax, 0.80, "AUROC gate 0.80", "--", len(sets))
+    ax.set_ylabel("Test AUROC, real promoters against the negatives", color=INK_SECONDARY)
+    ax.set_title("CPU pilot: Recipe D is far harder to learn than Recipe C", loc="left", color=INK, fontsize=12, fontweight="bold")
+    legend_below(ax)
+    fig.tight_layout()
+    fig.savefig(FIGURES / "pilot_auroc.png", dpi=200, facecolor=SURFACE, bbox_inches="tight")
+    plt.close(fig)
+
+
 def main():
     FIGURES.mkdir(parents=True, exist_ok=True)
-    coverage_figure()
-    gc_figure()
+    figures = {"coverage": coverage_figure, "gc": gc_figure, "radius": radius_figure, "matching": matching_figure,
+               "pilot": pilot_figure}
+    chosen = sys.argv[1:] or list(figures)
+    for name in chosen:
+        figures[name]()
     print("wrote", sorted(p.name for p in FIGURES.glob("*.png")))
 
 

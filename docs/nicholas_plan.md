@@ -3,7 +3,7 @@
 Written 2026-11-22. Ordered by dependency: each phase needs the one above it.
 Times are working time, not wall-clock, and assume no failures.
 
-Legend: **[S]** can finish in the current Claude session. **[N]** needs a new
+Legend: **[S]** can finish in the current working session. **[N]** needs a new
 session. **[G]** needs the GPU servers.
 
 ---

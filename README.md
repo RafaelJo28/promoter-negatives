@@ -15,6 +15,13 @@ How negative-example construction (Recipe C: pair-preserving block shuffle vs Re
 - scripts: data checks and split building
 - splits: tracked split assignment (no sequences)
 
+## Where to read first
+- docs/progress_update.md: slide-ready status of Recipe D and everything downstream (numbers, figures, what is next)
+- docs/explainer_recipe_d.md: plain-language walk through the whole Recipe D case
+- docs/autonomous_decisions.md and docs/autonomous_decisions_phase2.md: every judgment call, with alternatives and cost to change
+- docs/deviations.md and docs/open_decisions.md: departures from the proposal and what is still undecided
+- docs/figures/: figures used in the report and the update (regenerate with python scripts/make_figures.py)
+
 ## Folder ownership
 - recipes/ (Recipe C): Jovanney
 - recipes/ (Recipe D, candidate pool, matching check): Nicholas

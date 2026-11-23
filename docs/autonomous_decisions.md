@@ -383,6 +383,7 @@ finding), and the same 96-input classifier gives 0.576 (upper 0.589) for Recipe 
 the promoters than C on trinucleotides, but a residual of 0.589 remains beyond the 96 values.
 Alternatives: propensity-score matching, an optimal assignment, or stopping at v2a (Rejected). Cost to change: gain and
 tolerance are in `configs/config_v2.yaml`, a rerun takes about 10 minutes.
+**Accepted by Nicholas on 2026-11-23**, with the circular-grading caveat above understood.
 
 ### A47. Ladder outcome for v2: Tier 1 build Rejected on coverage, Tier 2 rebuild graded Tier 2
 Coverage depends on the caliper box and the greedy order, not on the selection metric. As the ladder prescribes, v2 was built

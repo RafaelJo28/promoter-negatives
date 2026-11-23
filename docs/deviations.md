@@ -200,4 +200,6 @@ graded, is the independent check and stays at 0.59.
 **Effect on the claims:** conclusions about Recipe D hold for promoters with GC <= 0.594 that have a partner (9,174), within the
 Tier 2 limits. They say nothing about CpG-island-rich promoters, and H2 has no Recipe D side for GC-rich promoters.
 
-**Date:** 2026-11-23, autonomous run at Nicholas's request (`docs/autonomous_decisions.md` A42 to A49).
+**Status:** accepted by Nicholas on 2026-11-23 with the circular-grading caveat understood. The supervisors have not been told.
+
+**Date:** 2026-11-23, autonomous run at Nicholas's request (`docs/autonomous_decisions.md` A42 to A50).
