@@ -40,7 +40,7 @@ this brings it to the cap of 6.
 
 **f. Figure placeholders.** Slide 4: `recipe_d_coverage_tier2.png`. Slide 6: `pilot_auroc.png` (now shows both models). Slide 5 keeps its drawn two-bar graphic.
 
-**g. Slide 6 (Can a CNN learn it?): the final-CNN pilot has finished.** Add the line "Final CNN on the CPU: Recipe C 0.93, Recipe D 0.68".
+**g. Slide 6 (Can a CNN learn it?): the final-CNN pilot has finished.** Add the line "Full-size CNN on the CPU: Recipe C 0.93, Recipe D 0.68".
 Replace the speaker sentence "we do not yet know whether that is the small model or the data" with "A model 8 times larger scores only 0.68
 on Recipe D, so model size is not the main limit. The data or the task may be." The formal check on the final settings still needs the GPU servers.
 
@@ -68,7 +68,7 @@ on Recipe D, so model size is not the main limit. The data or the task may be." 
 | Distance rule | 45.2% at 500 letters, 46.7% at 300, 72.4% with no rule | A40 |
 | D attempt 2 | 11,906 promoters (GC at most 0.594), 9,174 covered (77.1%), worst quartile 55.6%; mean SMD 0.021, KS 0.030, strata 0.061, dinucleotide 0.033, judge 0.495 (upper 0.509) | `recipe_d_v2_tier2_report.json`, `check1_D_v2_tier2.json` |
 | Independent check | trinucleotide regression 0.589 for D v2, 0.877 for Recipe C on the same promoters | `check1_D_v2_tier2.json`, `check1_C_v2_covered.json` |
-| CPU previews | small CNN: Recipe C 0.92, D v2 0.63 (D with v2a partners 0.67, v1 partners 0.65). Final CNN (193k parameters, 8 times larger): C 0.93, D v2 0.68 | A50, A51 |
+| CPU previews | small CNN: Recipe C 0.92, D v2 0.63 (D with v2a partners 0.67, v1 partners 0.65). full-size CNN (193k parameters, 8 times larger): C 0.93, D v2 0.68 | A50, A51 |
 | Explanation chain | best TBP rank 215 of 1,019; 26 patterns in the null model against 11; ISM mean absolute score 0.121 against 0.035 | P13 |
 | Power simulation | 150 simulated experiments per scenario; within-recipe SD 0.098 to 0.121; δ at half the SD 0.049 to 0.061; no effect: "same" 0.86 to 0.89 and "different" 0.00; large effect: "different" 0.47 to 0.68 | `sim_power.txt` (repository root in Nicholas's copy, `data/processed/sim_power.txt` on `origin/main`) |
 | Fault tolerance dry run | killed after epoch 2, resumed with the same seed, valid marker file | A41 |
@@ -86,7 +86,7 @@ on Recipe D, so model size is not the main limit. The data or the task may be." 
 ## 6. Open items
 - `sim_power.txt` was found in the repository root and its numbers match slide 9 of today's deck. It is untracked on branch `recipe-d`, and `origin/main` keeps it at `data/processed/sim_power.txt`, which is the path the evidence slide cites. Jovanney still needs to confirm that this file is the rerun output and that δ is approved, so the slide keeps its "preliminary" label.
 - The lecturer is in the room, so the Recipe D change is disclosed on slide 6 and labelled a deviation. That is the proposal's own rule for changes after results.
-- The final-architecture CPU pilot has finished (Recipe C 0.93, Recipe D 0.68, one seed, settings not frozen), so the optional slide line can be added.
+- The full-size CNN CPU pilot has finished (Recipe C 0.93, Recipe D 0.68, one seed, settings not frozen), so the optional slide line can be added.
 
 ## 7. Review of `Presentation_Milestone_v2.pptx` (8 slides, checked against our files; slide numbers are the file's, before the cut in section 2)
 
@@ -104,3 +104,25 @@ Every number on the eight slides matches our runs. These wordings go beyond the 
 7. Slide 3: "promoters rebuilt from the genome" becomes "usable promoters rebuilt from the genome" (29,598 built, 1 dropped for an N). The note about 1,912 is settled: it counts promoters whose exact sequence appears in more than one of the published split files.
 8. Slide 5 figure: use `recipe_d_coverage_tier2.png`. The older chart labels its lines per tier and per quartile, which does not match "70% needed" overall on the slide.
 9. Slide 6 prepared answer to "Why is Recipe C Tier 1 and Recipe D only Tier 2?": Recipe C's classifier score is reported and not graded, and all its graded criteria are Tier 1. Recipe D v2 meets Tier 1 on every matching criterion, including the judge (upper bound 0.509 against 0.53), and is Tier 2 overall only because coverage is 77% (Tier 1 needs 90% overall and 70% in every quartile).
+
+## 8. Review of the newest `Presentation_Milestone_v2.pptx` (saved 09:10) and the edits to add the full-size CNN run
+
+**Structure:** correct. 8 slides: intro, 6 content slides, a Thank-you slide with no content. The project is not restated. The
+definitions, renumbering, figure name for slide 4 and the note fixes from section 2 are all in. Every number still matches our files.
+
+**One thing is out of date.** The full-size CNN pilot finished (Recipe C 0.93, Recipe D 0.68), but slide 6 shows only the small CNN
+and still says "we do not yet know whether that is the small model or the data". Call it the **full-size CNN**, not the "final" one,
+because the architecture and settings are not frozen until after the GPU pilot.
+
+**Slide 6, "Can a CNN Learn It?" (add the run):**
+- Big numbers: Recipe C **0.92** (small CNN) and **0.93** (full-size CNN). Recipe D **0.63** (small CNN) and **0.68** (full-size CNN, 8 times larger). Label both "CPU preview".
+- Figure: `docs/figures/pilot_auroc_slide.png` (two groups, two models, the 0.80 gate).
+- Number to remember: **0.68 against the 0.80 gate**.
+- Replace the third speaker paragraph with: "We ran two quick previews on the CPU: a small CNN and a full-size CNN, eight times larger. Recipe C scores 0.92 and 0.93. Recipe D scores 0.63 and 0.68. A model eight times larger gains only 0.05 on Recipe D, so model size is not the main limit. The data or the task may be. It is a CPU preview with one seed, so the real check still needs the GPU servers."
+- Keep in mind: add "Full-size CNN: 193,473 parameters (small CNN 23,809). Its validation score levels off at 0.65 to 0.67 while its training loss keeps falling, so it overfits." Delete the "Optional" bullet.
+- If asked, "Is it the model or the data?": the evidence leans toward the data or the task. A model 8 times larger helped Recipe D by only 0.05. It is not proven: one seed, untuned settings, and we have not varied the amount of training data.
+- Time: 1:45 (was 1:15). The talk then adds up to about 8:30 plus the Thank-you slide.
+
+**Slide 5 ("Recipe D, Attempt 2"), speaker line:** replace "Other checks can still tell them apart a little: the untuned check scores 0.59 and the small CNN scores 0.63." with "Other checks can still tell them apart somewhat: the untuned check scores 0.59 and the full-size CNN scores 0.68."
+
+**Slide 7 ("Next Steps"), box "The 0.80 rule":** "In the CPU preview the full-size CNN scored 0.68 on Recipe D. If the formal check on the servers also stays under 0.80, we reassess feasibility. Those runs stay out of the explanation analysis." Add the same first sentence to the speaker notes.

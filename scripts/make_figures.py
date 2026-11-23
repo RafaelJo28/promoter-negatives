@@ -1,11 +1,11 @@
 """Figures for the Recipe D construction section of the report (light surface, PNG).
 
-Usage: python scripts/make_figures.py [coverage coverage2 gc radius matching pilot]   (default: all six)
+Usage: python scripts/make_figures.py [coverage coverage2 gc radius matching pilot pilot2]   (default: all seven)
 Reads:  data/processed/recipe_d_tier1_report.json, recipe_d_tier2_report.json, candidate_pool_stride601_all.npz,
         splits/human_split_v1.csv, hg38, docs/figures/data/radius_sweep.json, data/processed/check1_*.json,
         data/processed/v2/pilot_* (tiny CNN and PromoterCNN pilot results; a missing result is left out)
 Writes: docs/figures/recipe_d_coverage.png, recipe_d_coverage_tier2.png, gc_promoters_vs_genome.png, radius_coverage.png,
-        matching_progression.png, pilot_auroc.png
+        matching_progression.png, pilot_auroc.png, pilot_auroc_slide.png
 """
 import json
 import sys
@@ -220,16 +220,17 @@ def pilot_value(relative_path):
     return json.load(open(path))["test_auroc"] if path.exists() else float("nan")
 
 
-def pilot_figure():
+def pilot_figure(only_first=None, filename="pilot_auroc.png"):
     sets = [("Recipe C", "pilot_tiny_C/train_real.json", "pilot_promotercnn/C_seed101/result.json"),
             ("Recipe D v2", "pilot_tiny_D/train_real.json", "pilot_promotercnn/D_seed201/result.json"),
             ("D with v2a\npartners", "ablation/pilot_tiny_D_v2a/train_real.json", None),
             ("D with v1\npartners", "ablation/pilot_tiny_D_v1/train_real.json", None)]
+    sets = sets[:only_first]
     tiny = [pilot_value(t) for _, t, _ in sets]
     full = [pilot_value(f) if f else float("nan") for _, _, f in sets]
     series = [("Tiny CNN, 24k parameters", tiny, BLUE)]
     if not all(np.isnan(full)):
-        series.append(("PromoterCNN, final architecture", full, ORANGE))
+        series.append(("Full-size CNN, 193k parameters", full, ORANGE))
     fig, ax = plt.subplots(figsize=(8, 4.6), facecolor=SURFACE)
     style_axes(ax)
     ax.set_ylim(0, 1.0)
@@ -240,14 +241,14 @@ def pilot_figure():
     ax.set_title("CPU pilot: Recipe D is far harder to learn than Recipe C", loc="left", color=INK, fontsize=12, fontweight="bold")
     legend_below(ax)
     fig.tight_layout()
-    fig.savefig(FIGURES / "pilot_auroc.png", dpi=200, facecolor=SURFACE, bbox_inches="tight")
+    fig.savefig(FIGURES / filename, dpi=200, facecolor=SURFACE, bbox_inches="tight")
     plt.close(fig)
 
 
 def main():
     FIGURES.mkdir(parents=True, exist_ok=True)
     figures = {"coverage": coverage_figure, "coverage2": coverage_tier2_figure, "gc": gc_figure, "radius": radius_figure, "matching": matching_figure,
-               "pilot": pilot_figure}
+               "pilot": pilot_figure, "pilot2": lambda: pilot_figure(2, "pilot_auroc_slide.png")}
     chosen = sys.argv[1:] or list(figures)
     for name in chosen:
         figures[name]()

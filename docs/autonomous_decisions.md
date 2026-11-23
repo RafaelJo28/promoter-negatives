@@ -30,7 +30,7 @@ says what was decided, what else was possible, why, and what changing it costs.
 | 2.1, 2.2 explanation pipeline, CPU | ran end to end, **feasibility check 3 NOT met** (A38) |
 | 3.1 CNN and training script | done, tested |
 | 5.1 to 5.3 queue, monitoring, service | done, tested on CPU, not on GPU servers |
-| 3.2 Pilot, CPU previews | tiny CNN: C 0.921, D v2 0.631 (A50). Final architecture: C 0.933, D v2 0.683, against the 0.80 gate (A51). Not the formal check |
+| 3.2 Pilot, CPU previews | tiny CNN: C 0.921, D v2 0.631 (A50). full-size CNN: C 0.933, D v2 0.683, against the 0.80 gate (A51). Not the formal check |
 | 3.2 (real CNN), 3.3, 3.5, 4.1, 5.4 | not attempted (GPU, L2). 3.4 cannot happen before 3.2 and 3.3 |
 | 4.2 MoDISco and Tomtom per run | code exists from Phase 2 (`explain/motif_discovery.py`), not wired as a queue stage |
 | 4.3 JSON per run for Jovanney | not done: the agreed format is not in the repo and the family mapping is Jovanney's (D6) |
@@ -456,7 +456,7 @@ Reading:
 
 Files: `data/processed/v2/pilot_tiny_{C,D}/` and `data/processed/v2/ablation/`.
 
-### A51. Final-architecture CPU pilot (PromoterCNN, 193k parameters): Recipe C passes, Recipe D v2 does not
+### A51. Full-size CNN CPU pilot (PromoterCNN, 193k parameters, the planned architecture): Recipe C passes, Recipe D v2 does not
 Set-up: `scripts/train_cnn.py` with its default settings, which are not frozen (at most 30 epochs, patience 5, batch 256, learning
 rate 1e-3, weight decay 1e-4, 561-letter crops), seeds 101 and 201 from `configs/config.yaml`, the v2 arrays, on the Mac's CPU
 (about 3.6 minutes per epoch for C and 4 for D), one seed each. The architecture is the proposal's, but the settings are
@@ -468,7 +468,7 @@ unfrozen, the seed is single and the run is on a CPU, so this is not the formal 
 | Recipe D v2 | **0.683** | 0.668 | 14 (9) | 0.631 |
 
 Reading:
-- The final CNN has 193,473 parameters, about 8 times the tiny CNN's 23,809. That lifts Recipe D by 0.05 (0.631 to 0.683) and
+- The full-size CNN has 193,473 parameters, about 8 times the tiny CNN's 23,809. That lifts Recipe D by 0.05 (0.631 to 0.683) and
   Recipe C by 0.01, and Recipe D stays 0.12 under the 0.80 gate.
 - Recipe D's validation AUROC levels off between 0.64 and 0.67 from epoch 3 while its training loss keeps falling (0.54 at epoch 11,
   0.47 at epoch 14), so the model overfits. A capacity limit would not look like this.
