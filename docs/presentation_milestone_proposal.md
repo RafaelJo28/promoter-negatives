@@ -1,81 +1,44 @@
-# Proposal for "Presentation Milestone.pdf": a 10-minute talk for about 20 students and one lecturer
+# Proposal for the Milestone presentation: 10 minutes, about 20 students and one lecturer
 
-Today's deck has 11 slides, written before Recipe D was built. This plan keeps **8 main slides** (about 75 seconds each, with a
-minute of buffer), moves the foundation detail to an appendix, and adds the Recipe D story. Rules for every slide: the headline
-states the conclusion, at most three bullets, one picture, **one number to remember**, and a plain-words line to say aloud.
-Figures are in `promoter-negatives/docs/figures/`.
+Rules from Nicholas: **6 content slides plus an intro and a Thank-you slide (8 in total)**, and the deck shows progress only. It does
+not restate what the project is, because the audience knows it. Each content slide has a conclusion headline, at most three bullets,
+one picture, one number to remember and a plain-words line to say aloud. Figures are in `promoter-negatives/docs/figures/`.
+The slide copy itself now lives in `Presentation_Milestone_v2.pptx` (speaker notes), so this file lists only what to change.
 
-## 1. The plan
+## 1. The plan (8 slides, about 9 minutes with a minute of buffer)
 
-| Main slide | Time | Headline (the conclusion) | Replaces today's slide |
+| # | Time | Headline | What to do with `Presentation_Milestone_v2.pptx` (read 09:06) |
 |---|---|---|---|
-| 1 Title | 0:15 | keep | 1 |
-| 2 The question | 1:15 | A promoter detector is only as honest as its "not a promoter" examples | 2, 3 |
-| 3 Foundations | 1:15 | The data, the split and Recipe C are built and verified | 4, 5, 6, 7, 8 (merged) |
-| 4 Decision rules | 0:45 | We wrote the rules for "different", "same" and "inconclusive" before seeing results | 9 |
-| 5 Recipe D, attempt 1 | 1:30 | Attempt 1 failed: DNA far from gene starts rarely looks like a GC-rich promoter | new |
-| 6 Recipe D, attempt 2 | 1:45 | Attempt 2 works for the lowest-GC 40% of promoters: a judge can no longer tell them apart | new |
-| 7 Can a CNN learn it? | 1:15 | Recipe C is learnable. Recipe D is the open risk. | new |
-| 8 Next steps | 1:00 | Next: GPU access decides whether Recipe D is trainable | 10 |
+| 1 Intro | 0:10 | Milestone Presentation | keep, replace the speaker line (see 2b) |
+| 2 Foundations | 1:15 | The data, the split and Recipe C are built and verified | today's slide 3, keep |
+| 3 Decision rules | 0:45 | We wrote the rules for "different", "same" and "inconclusive" before seeing results | today's slide 4, keep (Jovanney) |
+| 4 Recipe D, attempt 1 | 1:45 | DNA far from gene starts rarely looks like a GC-rich promoter | today's slide 5, absorbs two lines from slide 2 |
+| 5 Recipe D, attempt 2 | 2:15 | Attempt 2 works for the lowest-GC 40% of promoters: a composition-only judge scores a coin flip | today's slide 6 |
+| 6 Can a CNN learn it? | 1:30 | Recipe C looks learnable. Recipe D is the open risk. | today's slide 7 |
+| 7 Next steps | 1:15 | GPU access decides whether Recipe D is trainable | today's slide 8 |
+| 8 Thank you | 0:10 | Thank you | **new**, outro with no content |
 
-**Appendix (not presented, kept for questions):** A1 project status (today's slides 2 and 4), A2 data validation (5), A3 split (6),
-A4 Recipe C method (7), A5 Check 1 details (8, numbers fixed), A6 why not loosen the 1,000-letter rule, A7 Recipe D v1 against v2,
-A8 the five feasibility checks, A9 evidence and references (11, with new files added).
+**Cut:** today's slide 2 ("Negatives Are an Assumption"), because it restates the project. Today's file has 7 content slides, so
+this brings it to the cap of 6.
 
-## 2. Copy for the eight slides
+## 2. Edits
 
-### Slide 2. A promoter detector is only as honest as its "not a promoter" examples
-- Nobody has a list of non-promoters, so we have to make them.
-- **Recipe C:** scramble each real promoter. **Recipe D:** pick a real stretch of DNA that looks similar but is not a promoter.
-- Question: if both are matched on GC, CpG and repeats, do models trained on each learn the same motifs, beyond normal run-to-run variation?
-- Visual: two lanes. A promoter strip becomes a scrambled strip (C), and a promoter strip is paired with a lookalike strip taken from elsewhere in the genome (D).
-- **Number to remember:** none, this slide sets up the question.
-- Say: "If the fake examples differ from real ones in GC alone, the model learns that shortcut and not promoter biology."
+**a. Delete today's slide 2.**
 
-### Slide 3. The data, the split and Recipe C are built and verified
-Three columns, one conclusion each:
-- **Data:** 29,597 promoters rebuilt from the genome. 1,500 of 1,500 sampled match the published benchmark exactly.
-- **Split:** 18,942 train, 4,736 validation, 5,919 test, with similar promoters kept on the same side. The published split put 1,912 promoters in more than one set.
-- **Recipe C:** 29,597 scrambled negatives with composition kept exactly. It passes the matching check at **Tier 1** (the strictest pre-agreed test).
-- **Number to remember:** 29,597.
-- Say: "Everything we need on the Recipe C side is done and checked."
+**b. Give its useful lines a new home (one line each):**
+- Intro speaker line: replace "Our project asks one thing..." with "This is our progress update: what is built, what Recipe D taught us, and what we need next."
+- Slide 4 subtitle, under the headline: "Recipe D: for each promoter, a real stretch of DNA from elsewhere in the genome that looks like it."
+- Slide 4 caption beside the big numbers: "GC = the share of letters that are G or C".
+- Slide 4 first speaker line: "We match the fake examples to real promoters on GC, because otherwise a model can score well just by counting G and C and learn no promoter biology."
+- Slide 2, Recipe C column: after "29,597 scrambled negatives", add "(each real promoter with its letters shuffled)".
 
-### Slide 4. We wrote the rules for "different", "same" and "inconclusive" before seeing results
-Keep today's slide 9 in simplified form: three outcomes with one line of rule each, and the label "Preliminary" until Jovanney confirms the rerun. Its numbers match `sim_power.txt` (150 simulated experiments per scenario, within-recipe SD 0.098 to 0.121, δ at half the SD of 0.049 to 0.061).
-- **Optional line for students (a simulation, not real data):** with no real recipe effect the rules said "same" in 86 to 89% of simulated experiments and "different" in 0%. With a large effect they said "different" in 47 to 68%. This shows the rules do not raise false alarms and can detect a large effect.
-- This is Jovanney's slide, so he confirms the wording.
+**c. Add the Thank-you slide.** One line, "Thank you", and the two names. No bullets, no figure, no notes except "Questions". It adds no content.
 
-### Slide 5. Attempt 1 failed: DNA far from gene starts rarely looks like a GC-rich promoter
-- Each promoter needs a natural lookalike from DNA at least 1,000 letters from any known gene start, so we do not pick a hidden promoter.
-- Only **43%** of promoters found a lookalike (70% needed), and only **6%** of the most GC-rich quarter (50% needed). Verdict: **Rejected**.
-- Loosening the distance to 300 letters adds under 4 points, so the rule is not the cause. GC-rich DNA far from gene starts is simply rare.
-- Visual: `recipe_d_coverage_tier2.png` (Tier 2 caliper only, with the 70% overall and 50% per-quartile minimums drawn over the bars they apply to). Keep `radius_coverage.png` in the appendix.
-- **Number to remember:** 43%.
-- Say: "It is like looking for a stand-in for a very tall actor in a town where nobody is tall."
-- Word to define on the slide: coverage = the share of promoters that found a lookalike.
+**d. Renumber.** The page number printed on today's slides 3 to 8 becomes 2 to 7. Update the "Slide N:" header and the time in each speaker note to the table above.
 
-### Slide 6. Attempt 2 works for the lowest-GC 40% of promoters: a judge can no longer tell them apart
-- Three changes: study the lowest 40% of promoters by GC, choose each lookalike on 96 measurements instead of 12, and cancel the small error every pick shares.
-- Result: **9,174** promoters matched (77%). It passes the looser test (**Tier 2**). A judge that sees only composition scores **0.50**, which is a coin flip (it was 0.69).
-- Honest limits: we changed the plan after attempt 1 failed, so it is reported as a deviation. It covers low-GC promoters only. An untuned check still shows a small gap (0.59, against 0.88 for Recipe C).
-- Visual: a simple two-bar graphic, "judge's score: attempt 1 = 0.69, attempt 2 = 0.50, coin flip = 0.50" (0.693 and 0.495). Keep `matching_progression.png` in the appendix.
-- **Number to remember:** 0.50 (a coin flip).
-- Say, in the stand-in story: "We cast stand-ins only for the shorter actors, matched them on more traits, and corrected a lean that every stand-in shared."
+**e. Speaker-note fixes after the cut.** Slide 2 "If asked, where are the details?" should point to the earlier deck (`Presentation Milestone.pdf`, slides 5 to 8) because this file has no appendix. "The old slide 8 controls" becomes "the Check 1 slide in the earlier deck".
 
-### Slide 7. Recipe C is learnable. Recipe D is the open risk.
-- A model must reach test AUROC 0.80 to be used (0.5 is a coin flip, 1.0 is perfect).
-- CPU preview with a small CNN: Recipe C **0.92**, Recipe D **0.63**. The real check on the final CNN needs the GPU servers.
-- Other checks: the explanation chain runs end to end but did not recover the TATA box (a fallback is ready). A fault-tolerance dry run passed.
-- Visual: `pilot_auroc.png`. **Optional:** if the final-architecture CPU pilot has finished, regenerate the figure with `python scripts/make_figures.py pilot` and add one line, "final CNN on the CPU: Recipe C __, Recipe D __". If not, show what we have.
-- **Number to remember:** 0.63 against the 0.80 gate.
-- Say: "The scrambled negatives are easy to learn. The natural ones are harder, and we do not yet know whether that is the small model or the data."
-
-### Slide 8. Next: GPU access decides whether Recipe D is trainable
-- If Recipe D stays under 0.80 with the final CNN, the proposal says to reassess feasibility, and those runs would not enter the explanation analysis.
-- We need: GPU servers, the decision-rule approval, and review of the Recipe D change.
-- Ready now: the training code, job queue, model service and training data for 9,174 promoters, with 103 tests passing.
-- Keep today's three owner lists (Jovanney, Nicholas, together) as three short columns, with the statuses updated.
-- **Number to remember:** 31 training runs are waiting for the GPU.
+**f. Figure placeholders.** Slide 4: `recipe_d_coverage_tier2.png`. Slide 6: `pilot_auroc.png` (add the final-CNN line only if the pilot has finished). Slide 5 keeps its drawn two-bar graphic.
 
 ## 3. Plain-words kit (for the students)
 
@@ -121,7 +84,7 @@ Keep today's slide 9 in simplified form: three outcomes with one line of rule ea
 - The lecturer is in the room, so the Recipe D change is disclosed on slide 6 and labelled a deviation. That is the proposal's own rule for changes after results.
 - The final-architecture CPU pilot is optional for slide 7 and was still running when this was written.
 
-## 7. Review of `Presentation_Milestone_v2.pptx` (8 slides, checked against our files)
+## 7. Review of `Presentation_Milestone_v2.pptx` (8 slides, checked against our files; slide numbers are the file's, before the cut in section 2)
 
 Every number on the eight slides matches our runs. These wordings go beyond the evidence and should change.
 
