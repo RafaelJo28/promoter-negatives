@@ -594,3 +594,43 @@ Reading:
 - The evaluation sets are small: the standard error of an AUROC near 0.79 on 1,792 test pairs is about 0.01, so 0.788 against 0.80 is about one standard error.
   That does not make it a pass, and the bar is not changed.
 - Seeds cannot be compared on timing: one multiscale run shows 2,651 s only because the laptop slept.
+
+### A57. Where the signal sits: a sharp stretch around the start site, not "position" in general (D19, 2026-11-23)
+Why this was run: the grid in A56 reached 0.79, and the question was whether that gain is real promoter structure, an unmatched composition leak, or a result of
+tuning to the test set. Scripts: `scripts/analysis_signal_map.py`, `scripts/analysis_position_signal_ladder.py`, `docs/figures/signal_map.png`. Recipe D v2 arrays.
+
+**Correction to A55.** Re-running the logistic regression showed the 0.767 and 0.788 depend on where the region edges fall. A55 used the full 601-letter window and
+the default penalty. Its labels "12 bins of 50" and "6 bins of 100" were really 11 and 5 full regions (704 = 11 x 64 and 1,280 = 5 x 256 features), and the 4-letter
+regions covered letters 0 to 502 only. The start site is letter 300, which is an edge of both layouts.
+
+| 4-letter patterns in 5 regions of 100 letters, regions start at letter | Validation AUROC | Test AUROC |
+|---|---|---|
+| 0 | 0.803 | 0.788 |
+| 100 | 0.805 | 0.794 |
+| 5, 10, 15, 20 or 40 (edges move off the start site) | 0.69 to 0.73 | 0.69 to 0.70 |
+
+Moving the edges by 5 letters costs about 0.09. The 20 letters right after the start site alone (letters 300 to 320) give test AUROC 0.69 from 2-letter patterns and 0.70
+from 3-letter patterns. Letters 0 to 40 and 561 to 601 alone give 0.48 to 0.52, so this is not a window-edge artefact.
+
+**Signal map** (each point: a 20-letter stretch, every 10 letters, 3-letter pattern counts, penalty fixed at C = 1, no tuning):
+- Recipe D: about 0.50 to 0.52 beyond 100 letters from the start site, 0.54 to 0.57 between 90 and 40 letters upstream, and a sharp rise from 30 letters upstream to 30 letters downstream
+  (0.61 at 30 upstream, 0.67 at 10 upstream, 0.70 at 10 downstream, which is letters 300 to 320, then 0.58 to 0.59 by 30 downstream).
+- Recipe C: a floor of 0.55 to 0.59 everywhere (the texture left by the shuffle) plus a peak of about 0.67 just upstream of the start site, so both recipes show a similar promoter signal at the start site.
+  C reaches 0.93 because the weak shuffle texture adds up across the whole window, and D has no such floor.
+- Counting single letters (what the matching controls) gives 0.48 to 0.56 everywhere, so the signal is in letter patterns and not in composition.
+
+**What it means.** The gain from position-aware models is a sharp, start-site-aligned core-promoter signal, which is consistent with known biology (an initiator element at the start site and a TATA box
+about 30 letters upstream). Models that pool over the whole window average it away. It is not an unmatched composition leak at the 20-letter scale.
+Not shown: that the stretch is the initiator element itself (no motif matching was done here).
+
+**Controls.** A fit on shuffled training labels gives test AUROC 0.500 (Recipe D) and 0.522 (Recipe C, one fit, about 2 standard errors, not repeated). Test standard errors from 500 paired
+bootstrap resamples are 0.008 to 0.010 for 1,280 features. The ladder script (`position_signal_ladder_D.json`) uses the centre 561 letters with edges off the start site, so its
+position-aware rows (about 0.70) are not comparable with the table above and must not be read as "position does not help".
+
+**Predictions written before the CNN controls ran** (`base_1`, `base_5`, `base_7` in `analysis_position_cnn.py`): if the start-site-aligned edge is what lets the shallow CNN work,
+`base_1` (one region) scores 0.65 to 0.72, and `base_5` and `base_7` (no edge on the start site) score at least 0.03 below `base_6` (0.779). If `base_5` and `base_7` match `base_6`
+within 0.02, the edge story is incomplete for the CNN and this entry will say so.
+
+**Selection risk, stated plainly.** About 25 model fits had their test AUROC read in the last two days (A55 and A56). Variants were picked on validation, but the idea of position
+came from a result that included test numbers. The five working variants agree within 0.01, so the 0.79 plateau is not a lucky pick, but the final number must come from one frozen
+configuration evaluated once more (see D19).

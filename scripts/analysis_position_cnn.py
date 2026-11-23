@@ -45,6 +45,13 @@ VARIANTS = {
     "hidden_12": {"channels": 128, "kernel_size": 7, "position_bins": 12, "hidden": 64},
     "fine_24": {"channels": 128, "kernel_size": 7, "position_bins": 24},
 }
+# Controls added after the grid, to test why the grid worked. Regions of an even number of bins have a boundary on the start site (centre of the crop),
+# regions of an odd number do not, and one region pools over the whole window. Predictions were written in docs/autonomous_decisions.md (A57) before these ran.
+VARIANTS.update({
+    "base_1": {"channels": 128, "kernel_size": 7, "position_bins": 1},
+    "base_5": {"channels": 128, "kernel_size": 7, "position_bins": 5},
+    "base_7": {"channels": 128, "kernel_size": 7, "position_bins": 7},
+})
 
 
 def build_model(architecture, key):

@@ -1,11 +1,11 @@
 """Figures for the Recipe D construction section of the report (light surface, PNG).
 
-Usage: python scripts/make_figures.py [coverage coverage2 gc radius matching pilot pilot2 pilot3]   (default: all eight)
+Usage: python scripts/make_figures.py [coverage coverage2 gc radius matching pilot pilot2 pilot3 signalmap]   (default: all nine)
 Reads:  data/processed/recipe_d_tier1_report.json, recipe_d_tier2_report.json, candidate_pool_stride601_all.npz,
         splits/human_split_v1.csv, hg38, docs/figures/data/radius_sweep.json, data/processed/check1_*.json,
-        data/processed/v2/pilot_* (tiny CNN and PromoterCNN pilot results; a missing result is left out)
+        data/processed/v2/pilot_* (tiny CNN and PromoterCNN pilot results), data/processed/v2/signal_map_{C,D}.json (a missing result is left out)
 Writes: docs/figures/recipe_d_coverage.png, recipe_d_coverage_tier2.png, gc_promoters_vs_genome.png, radius_coverage.png,
-        matching_progression.png, pilot_auroc.png, pilot_auroc_slide.png, pilot_auroc_slide_plain.png
+        matching_progression.png, pilot_auroc.png, pilot_auroc_slide.png, pilot_auroc_slide_plain.png, signal_map.png
 """
 import json
 import sys
@@ -266,10 +266,36 @@ def pilot_plain_figure():
     plt.close(fig)
 
 
+def signal_map_figure():
+    """Where along the window a promoter can be told from its negative, using only a 20-letter stretch (scripts/analysis_signal_map.py)."""
+    maps = {name: PROCESSED / "v2" / f"signal_map_{name}.json" for name in ("D", "C")}
+    if not all(path.exists() for path in maps.values()):
+        return
+    rows = {name: json.load(open(path))["rows"] for name, path in maps.items()}
+    fig, ax = plt.subplots(figsize=(8.6, 4.6), facecolor=SURFACE)
+    style_axes(ax)
+    for name, colour, label in (("C", ORANGE, "Recipe C (scrambled copies)"), ("D", BLUE, "Recipe D (natural DNA pieces)")):
+        x = [row["centre_relative_to_start_site"] for row in rows[name]]
+        ax.plot(x, [row["test_k3"] for row in rows[name]], color=colour, linewidth=2, label=label)
+    ax.plot([row["centre_relative_to_start_site"] for row in rows["D"]], [row["test_k1"] for row in rows["D"]], color=BLUE, linewidth=1.2,
+            linestyle=":", label="Recipe D, letter counts only (what we matched)")
+    ax.axhline(0.5, color=INK_SECONDARY, linewidth=0.8, linestyle="--")
+    ax.axvline(0, color=INK_SECONDARY, linewidth=0.8)
+    ax.text(4, 0.985, "start site", color=INK_SECONDARY, fontsize=9, va="top")
+    ax.set_ylim(0.45, 1.0)
+    ax.set_xlabel("Where the 20-letter stretch sits (letters from the start site)", color=INK_SECONDARY)
+    ax.set_ylabel("Score at telling real from negative\n(0.5 = guessing)", color=INK_SECONDARY)
+    ax.set_title("Real promoters stand out from Recipe D mainly near the start site", loc="left", color=INK, fontsize=12, fontweight="bold")
+    legend_below(ax)
+    fig.tight_layout()
+    fig.savefig(FIGURES / "signal_map.png", dpi=200, facecolor=SURFACE, bbox_inches="tight")
+    plt.close(fig)
+
+
 def main():
     FIGURES.mkdir(parents=True, exist_ok=True)
     figures = {"coverage": coverage_figure, "coverage2": coverage_tier2_figure, "gc": gc_figure, "radius": radius_figure, "matching": matching_figure,
-               "pilot": pilot_figure, "pilot2": lambda: pilot_figure(2, "pilot_auroc_slide.png"), "pilot3": pilot_plain_figure}
+               "pilot": pilot_figure, "pilot2": lambda: pilot_figure(2, "pilot_auroc_slide.png"), "pilot3": pilot_plain_figure, "signalmap": signal_map_figure}
     chosen = sys.argv[1:] or list(figures)
     for name in chosen:
         figures[name]()
