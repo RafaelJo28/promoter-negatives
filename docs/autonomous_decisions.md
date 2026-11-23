@@ -538,3 +538,35 @@ Reading:
 - The trigger proposed on 2026-11-23 (full-size validation AUROC under 0.75 means switch the method) is effectively met: the full-size run's best
   validation AUROC was 0.668. A full-size run with 4.4 negatives was not made (about 5 hours on this CPU).
 - Seed-to-seed spread of the tiny CNN on Recipe D is about 0.03, so earlier single-run numbers (0.63, 0.65, 0.67) are within noise of each other.
+
+### A55. Hard negatives are not near start sites, but knowing where a pattern sits lifts a simple model to 0.77 to 0.79 (D19, 2026-11-23)
+**Hard-negatives check** (`scripts/analysis_hard_negatives_scores.py` and `scripts/analysis_hard_negatives_distance.py`): the 3,275 held-out Recipe D
+negatives were scored by the full-size Recipe D model and compared with the distance from each window centre to the nearest known start site
+(EPDnew or GENCODE v50). The 10% scored most promoter-like have a median distance of 7.6 km against 8.2 km for the bottom half, and 22.6% against
+20.3% lie within 3 km. Spearman correlation of score with log distance is +0.007 (p 0.7), and the top group is not significantly closer
+(Mann-Whitney p 0.24). Score against GC fraction is -0.124. So hidden promoters near annotated start sites are not what limits the score. Other
+hidden regulatory DNA, such as enhancers, was not tested.
+
+**Position-aware logistic regression** (no neural network): counting short patterns separately in regions of the window.
+
+| Recipe D v2, simple model | Validation AUROC | Test AUROC |
+|---|---|---|
+| 5-mers over the whole window (A54) | n/a | 0.697 |
+| 3-mers in 12 bins of 50 letters (704 features) | 0.781 | 0.767 |
+| 4-mers in 6 bins of 100 letters (1,280 features) | 0.802 | 0.788 |
+
+On Recipe C the same models give 0.884 and 0.899 (against 0.936 position-blind). Both CNNs used so far pool over the whole window, so they discard
+this positional information.
+
+**Position-aware tiny CNN** (`position_bins` in `explain/tiny_cnn.py`, default 1 = the old global pooling; the same option now exists in
+`models/cnn.py`; allowed because the architecture is not frozen until step 3.4). Recipe D, 3 seeds each, `scripts/analysis_position_cnn.py`:
+
+| Position bins | Validation AUROC | Test AUROC |
+|---|---|---|
+| 1 (old pooling) | 0.651 | 0.647 +/- 0.023 |
+| 6 | 0.679 | 0.686 +/- 0.030 |
+| 12 | 0.648 | 0.646 +/- 0.103 (runs: 0.527, 0.694, 0.716) |
+
+Reading: position helps the tiny CNN a little (best runs 0.71 to 0.72), but it stays well under the 0.77 to 0.79 of the linear positional model. One
+12-bin run stopped at epoch 5 on an unlucky start, which is why its spread is large. The next test is a shallow model built like the linear one (one
+layer of pattern detectors pooled by region), `ShallowPositionalCNN`.

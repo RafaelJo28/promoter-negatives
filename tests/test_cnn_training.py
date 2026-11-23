@@ -71,3 +71,24 @@ def test_resuming_from_a_checkpoint_gives_the_same_history_as_an_uninterrupted_r
     assert resumed["epochs_run"] == 2
     assert [h["val_auroc"] for h in resumed["history"]] == pytest.approx([h["val_auroc"] for h in straight["history"]])
     assert [h["loss"] for h in resumed["history"]] == pytest.approx([h["loss"] for h in straight["history"]])
+
+
+def test_one_position_bin_is_the_old_global_pooling_and_more_bins_give_one_logit_per_window():
+    import torch
+    from models.cnn import PromoterCNN
+    torch.manual_seed(0)
+    x = torch.randn(3, 4, 561)
+    plain = PromoterCNN().eval()
+    binned = PromoterCNN(position_bins=6).eval()
+    assert plain(x).shape == (3,) and binned(x).shape == (3,)
+    h = plain.features(x)
+    old_pooling = torch.cat([h.amax(dim=2), h.mean(dim=2)], dim=1)
+    assert torch.allclose(plain.head(old_pooling).squeeze(1), plain(x), atol=1e-6)
+    assert binned.head[1].in_features == 6 * plain.head[1].in_features
+
+
+def test_shallow_positional_cnn_gives_one_logit_per_window():
+    import torch
+    from explain.tiny_cnn import ShallowPositionalCNN
+    model = ShallowPositionalCNN(channels=8, kernel_size=5, position_bins=4).eval()
+    assert model(torch.randn(3, 4, 561)).shape == (3, 1)

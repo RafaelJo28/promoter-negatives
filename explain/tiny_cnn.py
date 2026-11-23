@@ -38,19 +38,44 @@ class MatmulConv1d(nn.Module):
 
 
 class TinyPromoterCNN(nn.Module):
-    def __init__(self, channels=48):
+    """position_bins=1 pools over the whole window. More bins keep a coarse record of where along the window each pattern occurs."""
+
+    def __init__(self, channels=48, position_bins=1):
         super().__init__()
         self.conv1 = MatmulConv1d(4, channels, kernel_size=15)
         self.pool = nn.MaxPool1d(4)
         self.conv2 = MatmulConv1d(channels, channels, kernel_size=9)
-        self.head = nn.Linear(2 * channels, 1)
+        self.position_bins = position_bins
+        self.head = nn.Linear(2 * channels * position_bins, 1)
 
     def forward(self, x):
         h = torch.relu(self.conv1(x))
         h = self.pool(h)
         h = torch.relu(self.conv2(h))
-        pooled = torch.cat([h.amax(dim=2), h.mean(dim=2)], dim=1)
+        pooled = torch.cat([nn.functional.adaptive_max_pool1d(h, self.position_bins).flatten(1),
+                            nn.functional.adaptive_avg_pool1d(h, self.position_bins).flatten(1)], dim=1)
         return self.head(pooled)
+
+
+class ShallowPositionalCNN(nn.Module):
+    """One layer of pattern detectors, pooled inside each of position_bins regions of the window, then a linear layer.
+
+    It is the learnable version of counting short patterns region by region, which a plain logistic regression already does at
+    0.77 to 0.79 AUROC on Recipe D (docs/autonomous_decisions.md A55).
+    """
+
+    def __init__(self, channels=128, kernel_size=6, position_bins=6, dropout=0.3):
+        super().__init__()
+        self.conv = MatmulConv1d(4, channels, kernel_size)
+        self.position_bins = position_bins
+        self.dropout = nn.Dropout(dropout)
+        self.head = nn.Linear(2 * channels * position_bins, 1)
+
+    def forward(self, x):
+        h = torch.relu(self.conv(x))
+        pooled = torch.cat([nn.functional.adaptive_max_pool1d(h, self.position_bins).flatten(1),
+                            nn.functional.adaptive_avg_pool1d(h, self.position_bins).flatten(1)], dim=1)
+        return self.head(self.dropout(pooled))
 
 
 def one_hot(base_indices):
