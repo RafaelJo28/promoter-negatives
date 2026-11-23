@@ -49,7 +49,7 @@ Keep today's slide 9 in simplified form: three outcomes with one line of rule ea
 - Each promoter needs a natural lookalike from DNA at least 1,000 letters from any known gene start, so we do not pick a hidden promoter.
 - Only **43%** of promoters found a lookalike (70% needed), and only **6%** of the most GC-rich quarter (50% needed). Verdict: **Rejected**.
 - Loosening the distance to 300 letters adds under 4 points, so the rule is not the cause. GC-rich DNA far from gene starts is simply rare.
-- Visual: `recipe_d_coverage.png` (coverage by GC quartile). Keep `radius_coverage.png` in the appendix.
+- Visual: `recipe_d_coverage_tier2.png` (Tier 2 caliper only, with the 70% overall and 50% per-quartile minimums drawn over the bars they apply to). Keep `radius_coverage.png` in the appendix.
 - **Number to remember:** 43%.
 - Say: "It is like looking for a stand-in for a very tall actor in a town where nobody is tall."
 - Word to define on the slide: coverage = the share of promoters that found a lookalike.
@@ -120,3 +120,20 @@ Keep today's slide 9 in simplified form: three outcomes with one line of rule ea
 - `sim_power.txt` was found in the repository root and its numbers match slide 9 of today's deck. It is untracked on branch `recipe-d`, and `origin/main` keeps it at `data/processed/sim_power.txt`, which is the path the evidence slide cites. Jovanney still needs to confirm that this file is the rerun output and that δ is approved, so the slide keeps its "preliminary" label.
 - The lecturer is in the room, so the Recipe D change is disclosed on slide 6 and labelled a deviation. That is the proposal's own rule for changes after results.
 - The final-architecture CPU pilot is optional for slide 7 and was still running when this was written.
+
+## 7. Review of `Presentation_Milestone_v2.pptx` (8 slides, checked against our files)
+
+Every number on the eight slides matches our runs. These wordings go beyond the evidence and should change.
+
+**Must fix**
+1. **Slide 6 headline, speaker line and caption:** "a judge can no longer tell them apart" and "it can no longer tell promoters from lookalikes" overclaim. Only the composition-only judge, which we tuned on, scores a coin flip (0.495). An untuned trinucleotide check scores 0.59 and the small CNN scores 0.63, so both can still tell them apart a little. Use: "a composition-only judge scores a coin flip".
+2. **Slide 3 notes:** delete "Today's old slide 8 showed 0.500, which was wrong." That slide showed simpler controls (GC and CpG only, and 16 dinucleotides, both 0.500) that are still true. 0.586 is the proposal's larger 96-input classifier, reported for Recipe C and graded for Recipe D only.
+3. **Slide 5 text and speaker line:** "so we never pick a hidden promoter" overclaims. The proposal itself says sampling away from start sites does not prove those regions lack regulatory activity. Use "so we are unlikely to pick a hidden promoter".
+
+**Should fix**
+4. Slide 8: "Waiting for servers" implies GPU access was requested. There is no record of a request, so write "Needs GPU access".
+5. Slide 7: "A fallback is ready" becomes "A fallback is available (importance-map correlation)". "Recipe C is learnable" becomes "Recipe C looks learnable" (CPU preview).
+6. Slide 4 notes are out of date: `sim_power.txt` exists, and its numbers match (within-recipe SD 0.098 to 0.121, δ at half the SD 0.049 to 0.061). Jovanney still confirms that it is the rerun and that δ is approved.
+7. Slide 3: "promoters rebuilt from the genome" becomes "usable promoters rebuilt from the genome" (29,598 built, 1 dropped for an N). The note about 1,912 is settled: it counts promoters whose exact sequence appears in more than one of the published split files.
+8. Slide 5 figure: use `recipe_d_coverage_tier2.png`. The older chart labels its lines per tier and per quartile, which does not match "70% needed" overall on the slide.
+9. Slide 6 prepared answer to "Why is Recipe C Tier 1 and Recipe D only Tier 2?": Recipe C's classifier score is reported and not graded, and all its graded criteria are Tier 1. Recipe D v2 meets Tier 1 on every matching criterion, including the judge (upper bound 0.509 against 0.53), and is Tier 2 overall only because coverage is 77% (Tier 1 needs 90% overall and 70% in every quartile).

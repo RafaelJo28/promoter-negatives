@@ -1,10 +1,10 @@
 """Figures for the Recipe D construction section of the report (light surface, PNG).
 
-Usage: python scripts/make_figures.py [coverage gc radius matching pilot]   (default: all five)
+Usage: python scripts/make_figures.py [coverage coverage2 gc radius matching pilot]   (default: all six)
 Reads:  data/processed/recipe_d_tier1_report.json, recipe_d_tier2_report.json, candidate_pool_stride601_all.npz,
         splits/human_split_v1.csv, hg38, docs/figures/data/radius_sweep.json, data/processed/check1_*.json,
         data/processed/v2/pilot_* (tiny CNN and PromoterCNN pilot results; a missing result is left out)
-Writes: docs/figures/recipe_d_coverage.png, gc_promoters_vs_genome.png, radius_coverage.png,
+Writes: docs/figures/recipe_d_coverage.png, recipe_d_coverage_tier2.png, gc_promoters_vs_genome.png, radius_coverage.png,
         matching_progression.png, pilot_auroc.png
 """
 import json
@@ -66,6 +66,29 @@ def coverage_figure():
     ax.legend(frameon=False, loc="upper right", bbox_to_anchor=(1.0, 0.93), labelcolor=INK_SECONDARY)
     fig.tight_layout()
     fig.savefig(FIGURES / "recipe_d_coverage.png", dpi=200, facecolor=SURFACE)
+    plt.close(fig)
+
+
+def coverage_tier2_figure():
+    """Tier 2 caliper only, with each minimum drawn over the bars it applies to (for the presentation)."""
+    coverage = json.load(open(PROCESSED / "recipe_d_tier2_report.json"))["coverage"]
+    groups = ["Q1\nlowest GC", "Q2", "Q3", "Q4\nhighest GC", "All promoters"]
+    values = [100 * coverage[key] for key in ["Q1", "Q2", "Q3", "Q4", "overall"]]
+    fig, ax = plt.subplots(figsize=(8, 4.6), facecolor=SURFACE)
+    style_axes(ax)
+    ax.set_ylim(0, 100)
+    bars = ax.bar(range(5), values, 0.6, color=BLUE)
+    label_bars(ax, bars, values, "{:.0f}%")
+    ax.hlines(50, -0.4, 3.4, color=INK_SECONDARY, linestyle=":", linewidth=1.4)
+    ax.text(2.5, 52, "50% needed in each quartile", ha="center", va="bottom", fontsize=9, color=INK_SECONDARY)
+    ax.hlines(70, 3.6, 4.4, color=INK_SECONDARY, linestyle="--", linewidth=1.4)
+    ax.text(4.0, 72, "70% needed overall", ha="center", va="bottom", fontsize=9, color=INK_SECONDARY)
+    ax.set_xticks(range(5), groups)
+    ax.set_ylabel("Promoters that found a lookalike (%)", color=INK_SECONDARY)
+    ax.set_title("Attempt 1: 43% of promoters found a lookalike, 6% of the most GC-rich", loc="left", color=INK,
+                 fontsize=12, fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(FIGURES / "recipe_d_coverage_tier2.png", dpi=200, facecolor=SURFACE, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -223,7 +246,7 @@ def pilot_figure():
 
 def main():
     FIGURES.mkdir(parents=True, exist_ok=True)
-    figures = {"coverage": coverage_figure, "gc": gc_figure, "radius": radius_figure, "matching": matching_figure,
+    figures = {"coverage": coverage_figure, "coverage2": coverage_tier2_figure, "gc": gc_figure, "radius": radius_figure, "matching": matching_figure,
                "pilot": pilot_figure}
     chosen = sys.argv[1:] or list(figures)
     for name in chosen:
