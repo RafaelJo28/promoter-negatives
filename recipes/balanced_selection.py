@@ -35,7 +35,7 @@ def group_bias(chosen, targets, groups, n_groups):
 
 
 def select_partners_balanced(index, targets, caliper, candidate_vectors, target_vectors, groups, iterations, damping=0.8,
-                             tolerance=0.0):
+                             tolerance=0.0, initial_taken=None):
     """Greedy matching repeated up to `iterations` times with targets moved against the bias left by the previous round.
 
     The selection answers a target shift only partly, so `damping` above 1 is normal. Rounds stop early once the largest
@@ -44,7 +44,8 @@ def select_partners_balanced(index, targets, caliper, candidate_vectors, target_
 
     targets: (n, 12) standardized matched values (caliper box centre). target_vectors: (n, k) standardized values the distance
     is measured on, whose first 12 columns equal targets. candidate_vectors(rows, strand) gives the same k values for pool
-    windows. groups: integer group of each target (bias is balanced inside each group).
+    windows. groups: integer group of each target (bias is balanced inside each group). initial_taken, when given, blocks windows
+    chosen earlier (recipes.recipe_d.mark_taken). Every round starts from a copy of it, so it is left unchanged.
 
     Returns (partner_row, partner_strand, distance, n_candidates, history), where history lists, per round, the largest
     absolute mean bias over all groups and values among the matched promoters. The arrays are those of the best round.
@@ -61,7 +62,8 @@ def select_partners_balanced(index, targets, caliper, candidate_vectors, target_
             matched_values_only = ((index.points[strand][rows] - targets[target_index]) ** 2).sum(axis=1)
             return full - matched_values_only
 
-        row, strand, distance, n_candidates = select_partners(index, targets, caliper, extra_squared=squared_distance)
+        taken = None if initial_taken is None else initial_taken.copy()
+        row, strand, distance, n_candidates = select_partners(index, targets, caliper, extra_squared=squared_distance, taken_slot=taken)
         matched = row != NO_PARTNER
         chosen = chosen_vectors(candidate_vectors, row[matched], strand[matched])
         bias = group_bias(chosen, target_vectors[matched], groups[matched], n_groups)

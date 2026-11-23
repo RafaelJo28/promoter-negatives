@@ -82,10 +82,10 @@ def auroc(model, base_indices, labels):
     return float(roc_auc_score(labels, predict_logits(model, base_indices)))
 
 
-def train_epoch(model, optimizer, base_indices, labels, rng, batch_size=128):
+def train_epoch(model, optimizer, base_indices, labels, rng, batch_size=128, pos_weight=None):
     model.train()
     order = rng.permutation(len(base_indices))
-    loss_fn = nn.BCEWithLogitsLoss()
+    loss_fn = nn.BCEWithLogitsLoss(pos_weight=None if pos_weight is None else torch.tensor(float(pos_weight)))
     total_loss = 0.0
     for start in range(0, len(order), batch_size):
         picked = order[start:start + batch_size]

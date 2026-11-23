@@ -67,3 +67,17 @@ def test_rounds_stop_once_the_bias_is_within_tolerance_and_the_best_round_is_ret
                                            damping=0.8, tolerance=0.1)
     assert history[-1] <= 0.1
     assert len(history) < 13
+
+
+def test_initial_taken_blocks_windows_and_is_left_unchanged():
+    from recipes.recipe_d import mark_taken
+    index, targets, candidate_vectors, target_vectors = _skewed_case()
+    taken = np.zeros(index.n_slots, dtype=bool)
+    blocked = np.arange(0, 50)
+    mark_taken(index, taken, blocked)
+    before = taken.copy()
+    groups = np.zeros(len(targets), dtype=int)
+    row, *_ = select_partners_balanced(index, targets, 0.35, candidate_vectors, target_vectors, groups, iterations=2, initial_taken=taken)
+    chosen = row[row != NO_PARTNER]
+    assert not np.isin(chosen, blocked).any()
+    assert (taken == before).all()

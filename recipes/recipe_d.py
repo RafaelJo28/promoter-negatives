@@ -73,12 +73,21 @@ def _nearest_free_candidate(index, target, box, taken_slot, extra_squared=None):
     return best
 
 
-def select_partners(index, targets, caliper, extra_squared=None):
+def mark_taken(index, taken_slot, rows):
+    """Block the slots of the pool windows `rows` and of every window that would overlap them."""
+    for slot in index.flat_slot[np.asarray(rows, dtype=np.int64)]:
+        taken_slot[slot - index.overlap_slots:slot + index.overlap_slots + 1] = True
+
+
+def select_partners(index, targets, caliper, extra_squared=None, taken_slot=None):
     """Greedy one-to-one matching of targets (n, 12, standardized) to pool windows.
 
     extra_squared(target_index, rows, strand), when given, returns the squared distance between that target and the
     candidate windows `rows` on further values; it is added to the squared distance on the 12 matched values when
     the nearest window is chosen. It does not change which windows are within the caliper.
+
+    taken_slot, when given, is a boolean array over index.n_slots that already blocks windows (see mark_taken). It is updated in
+    place with every window chosen here, so a later call with the same array cannot reuse or overlap them.
 
     Returns arrays of length n: pool row (NO_PARTNER if unmatched), strand, Euclidean distance,
     and the number of candidate windows each target had before any window was taken.
@@ -86,7 +95,8 @@ def select_partners(index, targets, caliper, extra_squared=None):
     box = caliper * (1 + 1e-9)
     n_candidates = count_candidates(index, targets, caliper)
     order = np.argsort(n_candidates, kind="stable")
-    taken_slot = np.zeros(index.n_slots, dtype=bool)
+    if taken_slot is None:
+        taken_slot = np.zeros(index.n_slots, dtype=bool)
     partner_row = np.full(len(targets), NO_PARTNER, dtype=np.int64)
     partner_strand = np.zeros(len(targets), dtype=np.int8)
     distance = np.full(len(targets), np.nan)

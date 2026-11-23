@@ -68,6 +68,35 @@ def check_stored_values_against_sequences(extended, rows, strands, sequences):
     assert np.allclose(np.array(stored), from_sequences), "stored extra values differ from the chosen sequences"
 
 
+def prepare_v2(cfg, cfg2):
+    """The promoters under study, the candidate pool with its index, and the standardized target vectors (no side effects)."""
+    real_all = load_real_windows(ROOT)
+    counts_all, _ = window_zone_counts(sequences_to_rows(list(real_all["seq"])))
+    gc_all = counts_all[:, 0:6].sum(axis=1) / 601
+    cutoff = float(np.quantile(gc_all, cfg2["population"]["gc_percentile_max"] / 100))
+    in_population = gc_all <= cutoff
+    real = real_all[in_population].reset_index(drop=True)
+    counts = counts_all[in_population]
+    gc = gc_all[in_population]
+    quartile = MT.gc_quartile(gc, MT.gc_quartile_edges(gc))
+
+    pool_stem = cfg2["extended_matching"]["pool"]
+    pool = np.load(OUT / f"{pool_stem}.npz")
+    extended = dict(np.load(OUT / f"{pool_stem}_ext.npz"))
+    assert extended["start_checksum"] == int(pool["start"].astype(np.int64).sum()), "extended file belongs to another pool"
+    scale = pool["scale"]
+    assert np.allclose(scale, zone_value_scale(counts_all)), "pool was built with a different promoter scale"
+
+    index = PoolIndex(pool["chrom_index"], pool["start"], pool["counts"], scale, int(pool["stride"]))
+    targets = counts_to_zone_values(counts) / scale
+    extra_targets_raw = MT.composition_features(real["seq"]).to_numpy()[:, 12:]
+    extra_sd = extra_targets_raw.std(axis=0, ddof=1)
+    target_vectors = np.hstack([targets, extra_targets_raw / extra_sd])
+    return {"real": real, "gc": gc, "quartile": quartile, "cutoff": cutoff, "n_all": len(real_all), "pool": pool,
+            "pool_stem": pool_stem, "extended": extended, "index": index, "targets": targets, "target_vectors": target_vectors,
+            "extra_sd": extra_sd}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tier", choices=["tier1", "tier2"], required=True)
@@ -82,31 +111,13 @@ def main():
     balance = cfg2["extended_matching"]
     rounds = balance["balance_rounds"] if args.balance_rounds is None else args.balance_rounds
 
-    real_all = load_real_windows(ROOT)
-    counts_all, _ = window_zone_counts(sequences_to_rows(list(real_all["seq"])))
-    gc_all = counts_all[:, 0:6].sum(axis=1) / 601
-    cutoff = float(np.quantile(gc_all, cfg2["population"]["gc_percentile_max"] / 100))
-    in_population = gc_all <= cutoff
-    real = real_all[in_population].reset_index(drop=True)
-    counts = counts_all[in_population]
-    gc = gc_all[in_population]
-    quartile = MT.gc_quartile(gc, MT.gc_quartile_edges(gc))
+    context = prepare_v2(cfg, cfg2)
+    real, gc, quartile, cutoff = context["real"], context["gc"], context["quartile"], context["cutoff"]
+    pool, pool_stem, extended, index = context["pool"], context["pool_stem"], context["extended"], context["index"]
+    targets, target_vectors, extra_sd = context["targets"], context["target_vectors"], context["extra_sd"]
     pd.DataFrame({"epd_name": real["epd_name"], "split": real["split"], "gc": gc, "gc_quartile": quartile + 1}).to_csv(
         OUT / "population_v2.csv", index=False)
-    print(f"population: {len(real)} of {len(real_all)} promoters with GC <= {cutoff:.4f}")
-
-    pool_stem = cfg2["extended_matching"]["pool"]
-    pool = np.load(OUT / f"{pool_stem}.npz")
-    extended = dict(np.load(OUT / f"{pool_stem}_ext.npz"))
-    assert extended["start_checksum"] == int(pool["start"].astype(np.int64).sum()), "extended file belongs to another pool"
-    scale = pool["scale"]
-    assert np.allclose(scale, zone_value_scale(counts_all)), "pool was built with a different promoter scale"
-
-    index = PoolIndex(pool["chrom_index"], pool["start"], pool["counts"], scale, int(pool["stride"]))
-    targets = counts_to_zone_values(counts) / scale
-    extra_targets_raw = MT.composition_features(real["seq"]).to_numpy()[:, 12:]
-    extra_sd = extra_targets_raw.std(axis=0, ddof=1)
-    target_vectors = np.hstack([targets, extra_targets_raw / extra_sd])
+    print(f"population: {len(real)} of {context['n_all']} promoters with GC <= {cutoff:.4f}")
     targets[:, :6] += args.shift_gc_sd
     target_vectors[:, :6] += args.shift_gc_sd
     row, strand, distance, n_candidates, history = select_partners_balanced(

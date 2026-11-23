@@ -102,3 +102,19 @@ def test_extra_distance_picks_among_in_caliper_windows_and_never_widens_the_cali
     outside = targets + 50.0
     row_outside, _, _, _ = select_partners(index, outside, caliper=0.20, extra_squared=lambda i, rows, s: np.zeros(len(rows)))
     assert row_outside[0] == NO_PARTNER
+
+
+def test_a_window_marked_taken_is_not_chosen_and_the_next_call_cannot_reuse_a_chosen_one():
+    from recipes.recipe_d import mark_taken
+    base = _random_counts(1, 8)
+    counts = np.repeat(base, 3, axis=0)
+    index, scale = _index(counts, np.array([0, 1202, 2404]), stride=601)
+    targets = _targets(base, scale)
+    taken = np.zeros(index.n_slots, dtype=bool)
+    mark_taken(index, taken, [0])
+    first, *_ = select_partners(index, targets, caliper=0.20, taken_slot=taken)
+    assert first[0] in (1, 2)
+    second, *_ = select_partners(index, targets, caliper=0.20, taken_slot=taken)
+    assert second[0] in (1, 2) and second[0] != first[0]
+    third, *_ = select_partners(index, targets, caliper=0.20, taken_slot=taken)
+    assert third[0] == NO_PARTNER
