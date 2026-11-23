@@ -236,14 +236,28 @@ candidates, in order:
 negatives to the positives. Which of the two is "Recipe A" and which "Recipe B" in our proposal is not stated there. The paper's own page could not
 be read (HTTP 404), so its conclusions are known only from a search summary. The Hadad CSVs are not in this working copy.
 
-**Why Hadad's negatives cannot simply replace Recipe D (our measurement).** Natural genome windows at least 1,000 letters from any known start site
-average 40.2% GC and 5.3 CpG pairs per 601-letter window, against 60.9% and 39.8 for the real promoters. A single number, the GC fraction, separates
-the promoters from a random sample of those windows at AUROC 0.920 (CpG count alone: 0.914). A model trained against unmatched random fragments can
-therefore score about 0.9 by counting G and C, and one trained against scrambled copies cannot (GC alone gives 0.50 by construction). A difference
-between those two models would confound "scrambled against natural" with "shortcut available against not available". Recipe D exists to remove that
-confound. The numbers are for our windows, not Hadad's fragments, which were not measured.
+**What Hadad's human negatives are, measured on their test files (`scripts/analysis_hadad_negatives.py`, 2026-11-23).**
 
-**Interpretations of "baseline" to choose between before anything is trained:**
+| | Shuffled promoters (`substitution` files) | Random genome fragments (`genome` files) |
+|---|---|---|
+| GC, promoters against negatives (non-TATA) | 0.588 against 0.588 | 0.597 against 0.415 |
+| GC, promoters against negatives (TATA) | 0.535 against 0.535 | 0.535 against 0.414 |
+| CpG pairs per window, promoters against negatives (non-TATA) | 34.5 against 39.9 | 36.4 against 6.2 |
+| GC alone, AUROC (non-TATA, TATA) | 0.500, 0.500 | 0.878, 0.792 |
+| Letter counts equal to a promoter's | all (5,307 of 5,307) | not applicable |
+| All 16 letter-pair counts equal to that promoter's | none (0 of 5,279 with a unique match) | not applicable |
+| GC spread along the window (SD over 12 bins), promoters against negatives | 0.090 against 0.083 | 0.090 against 0.085 |
+
+Reading:
+- **Hadad's shuffle is the same family as Recipe C but less constrained.** It keeps the four letter counts of each promoter (so GC is identical)
+  and nothing else we checked: letter-pair counts are not kept, CpG pairs come out about 5 to 6 higher than in the real promoters, and the GC
+  profile along the window is slightly flatter. Recipe C keeps all 16 letter-pair counts, CpG included, inside each 100-letter block.
+- **Hadad's genome fragments are the same family as Recipe D but not matched.** They average 41% GC and 6 CpG pairs against 53 to 60% GC and 23 to 36
+  CpG pairs for the promoters, and GC alone separates them at 0.79 to 0.88. Recipe D is built so that GC alone gives 0.50.
+- So a model trained against Hadad's fragments can score high by counting G and C, and one trained against Hadad's shuffle can use the CpG surplus.
+  A difference between models trained on the two could come from those shortcuts and not from shuffled against natural.
+
+**Interpretations of "baseline" to choose between before anything is trained** (Nicholas, 2026-11-23: it is about the score and performance, so interpretation 1):
 1. **Difficulty baseline:** train our CNN on promoters against Hadad's random fragments and report the score next to Recipe C and D.
 2. **Pipeline sensitivity check (positive control):** train on Hadad's two negative sets, which Hadad reports to differ, and require our pre-set
    "different" rule to fire. This fixes the limitation stated in the proposal.
