@@ -257,6 +257,29 @@ Reading:
 - So a model trained against Hadad's fragments can score high by counting G and C, and one trained against Hadad's shuffle can use the CpG surplus.
   A difference between models trained on the two could come from those shortcuts and not from shuffled against natural.
 
+**Prior work read in full on 2026-11-23 (corrects the table above where it says Hadad's shuffle is "less constrained" Recipe C).**
+- **Hadad et al. 2026** (NAR Genomics and Bioinformatics 8(1), lqag025). *Positive-promoter-shuffled*: 8 of 25 subsequences of 24 letters of each promoter
+  are shuffled, so about 68% of the sequence stays unchanged. This is a partial local shuffle, not a whole-promoter scramble like Recipe C.
+  *Random-non-promoter-fragments*: a random position on the same chromosome treated as a start site, at least 600 letters from any positive or other
+  negative (Recipe D uses 1,000). Neither set is matched on GC, CpG or repeats. Measured: AUC for four tokenizers over eight organisms, a DeLong test,
+  position-wise SHAP on the top 100 positive test sequences, five training and validation splits (no random seeds). Finding: shuffled negatives give a
+  SHAP peak about 90 letters downstream of the start that random fragments do not, and random fragments make the model lean on C and G tokens. They
+  conclude the negative generation method "determines which features the model learns to rely on". Per-set AUC values are in figures not read.
+- **Tourne et al. 2026** (Bioinformatics, btag048). Transcription-factor binding sites, not promoters. Five negative types: genomic sampling with gkmSVM
+  ("similar length, GC-content, and repeat fraction"; a match for more than 78% of positives), shuffled, dinucleotide-shuffled, neighbour (101 to 200 letters
+  away) and cell-line. Measured: AUROC only, over six chromosome splits. No motif or explanation analysis, no random seeds. Genomic matched negatives did best
+  on a high-quality test; shuffled negatives scored above 94% on the standard test but about 63% on the high-quality one ("real against shuffled");
+  dinucleotide-shuffled performed poorly.
+- **TSProm (Surana et al.)**. Model A negatives: random genomic locations outside promoters. Model B: non-tissue-specific sites with "same GC content and
+  repeats patterns", with no procedure or matching statistics given. Measured: F1, MCC and similar, attention-based motifs and SHAP. No seeds. F1 was higher
+  for A (0.85 to 0.95) than for B (about 0.8).
+
+**Novelty, stated honestly.** Both recipes are refinements of published ideas: dinucleotide shuffles and GC- and repeat-matched genomic negatives
+(Tourne), partial shuffles and unmatched fragments (Hadad), GC- and repeat-matched negatives (TSProm). What none of the three does is hold both arms to
+the same verified composition limits (96 values, pass or fail) and compare learned patterns across repeated runs against a run-to-run baseline. None
+reports repeated seeds. Matching is not new, depth and verification are. A position-aware pooling finding is not claimed as new (position dependence is
+already in Hadad's SHAP analysis); it is reported as a result.
+
 **Interpretations of "baseline" to choose between before anything is trained** (Nicholas, 2026-11-23: it is about the score and performance, so interpretation 1):
 1. **Difficulty baseline:** train our CNN on promoters against Hadad's random fragments and report the score next to Recipe C and D.
 2. **Pipeline sensitivity check (positive control):** train on Hadad's two negative sets, which Hadad reports to differ, and require our pre-set

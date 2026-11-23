@@ -110,3 +110,18 @@ GENCODE v50 was added by decision D2 and its licence was not checked in this ses
 
 Figures: `docs/figures/recipe_d_coverage.png` (Figure 1), `docs/figures/gc_promoters_vs_genome.png` (Figure 2),
 made by `scripts/make_figures.py`.
+
+---
+
+## Framing and novelty (agreed 2026-11-23, for the final report)
+**Framing.** The study tests a published finding. Hadad et al. (2026) report that how negatives are generated determines which features a promoter model
+learns. Their two negative sets differ by shortcuts we measured on their data: random genome fragments differ from promoters in GC (41% against 53 to 60%)
+and CpG, and GC alone separates them at AUROC 0.79 to 0.88; their shuffle leaves about 68% of each promoter unchanged and does not keep letter-pair counts.
+We ask whether the effect survives when both arms are held to the same measured composition limits, and how large it is compared with run-to-run variation.
+Either answer is informative.
+
+**Novelty claim, kept modest.** The techniques have precedent: dinucleotide shuffles and GC- and repeat-matched genomic negatives (Tourne et al. 2026,
+TSProm), partial shuffles and random fragments (Hadad et al. 2026). The contribution is stricter, verified controls (an explicit matching ladder with
+effect-size limits and a composition-only classifier check), applied to both recipes on the same promoters, plus a quantitative comparison of learned
+patterns with a noise baseline from repeated runs and an equivalence test. None of the three papers reports repeated random seeds or compares learned
+motifs across runs. We do not claim a new technique. Details: `docs/open_decisions.md` D20.
