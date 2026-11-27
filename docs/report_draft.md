@@ -106,7 +106,13 @@ GENCODE v50 was added by decision D2 and its licence was not checked in this ses
 - ISM plus database matching shows what a model uses, not transcription factor binding.
 - Results apply only to promoters that have a Recipe D partner.
 - The novelty claim in the proposal presentation is marked "Provisional: based on web searches".
-- Two citations that appear in the presentation and not in the proposal reference list: Geirhos et al. (2020), Maurano et al. (2012).
+- Two citations that appear in the presentation and not in the proposal reference list: Geirhos et al. (2020), Maurano et al. (2012). Both are older than 2021, so they
+  cannot be cited (references must be 2021 or later). Replacements agreed by Nicholas on 2026-11-27, to be applied in the slides and the report:
+  - Maurano (2012, "93% noncoding"): replace with Alsheikh et al. (2022), BMC Medical Genomics, systematic review, https://doi.org/10.1186/s12920-022-01216-w. It gives about 90%,
+    so the wording becomes "about 90%". Only a search summary was seen. Read the abstract before citing.
+  - Geirhos (2020, shortcut learning): replace with Hadad et al. (2026), already in the reference list (D20: random-fragment negatives made the model lean on C and G
+    tokens). No 2021-or-later paper on shortcut learning in DNA classifiers was found. Alternative: Gonzalez et al. (2025).
+  - The presentation files in `~/Developer/big4` were not edited.
 
 Figures: `docs/figures/recipe_d_coverage.png` (Figure 1), `docs/figures/gc_promoters_vs_genome.png` (Figure 2),
 made by `scripts/make_figures.py`.
