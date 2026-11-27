@@ -907,3 +907,14 @@ Trigger: after the budget of A58 was spent with Recipe D at 0.7993 (A60), Nichol
   (upper 0.816, against 0.495 for Recipe D v2), with repeat content, TA dinucleotides and G in zone 2 worst. A model could pass on composition alone. Not trained, because any score would be driven by composition.
 - **Outcome:** neither route yields a replacement. Open question for the decision meeting: whether more promoters (the covered set is 31% of the 29,597) would lift Recipe D, which needs a learning curve for `wide_12` first. Not run.
 - **Citation gap:** the ENCODE cCRE registry paper of 2020 (Moore et al.) is older than 2021. A 2021 or later citation for the registry is needed before it is cited, and the data URL alone is listed here.
+
+### A65. Learning curve for `wide_12`: would a bigger Recipe D give margin over 0.80? Design, decision rule and prediction written before running (D19, 2026-11-27)
+Chosen by Nicholas (`curve`). Decision support, not a budget candidate (like A53), and nothing is tuned from it. Validation only, the test split is never scored.
+- **Question:** the study set is 9,174 of 29,597 promoters (A47). Roughly 3.2 times more pairs would be possible only by relaxing the matching, which is unproven and a design revision. Before reading up on how to build it, measure how steeply `wide_12` improves with data.
+- **Design:** `wide_12`, the A60 recipe, shift-averaged validation scoring. Training pairs (promoter with its negative) are taken as the first 25%, 50% and 75% of a random order of the 5,899 training pairs, nested, one order per seed (seed 1000 + the training seed). Seeds 0, 1 and 2. The 100% point is the A60 step a result for
+  the same seeds (0.7904, 0.7989, 0.7902), which used the full set with an identical recipe, so it is not rerun. Early stopping lets small sets train until they stop improving (patience 4, at most 40 epochs).
+- **Reading rule, declared now (my choice, no source):** fit a straight line of mean validation AUROC against log2(number of pairs) through the four points. Slope of at least 0.015 per doubling is **steep**. At most 0.008 is **flat**. In between is **unclear**.
+  Steep would suggest about +0.025 for 1.7 doublings (3.2 times more pairs), which is an optimistic straight-line extrapolation because real curves flatten.
+- **Prediction, written before running:** slope of 0.010 to 0.020 per doubling, anchored on A53 (0.016 per doubling for the tiny CNN, a different model). Points (mean validation AUROC): 25% 0.74 to 0.77, 50% 0.76 to 0.785, 75% 0.78 to 0.79. Chance of "steep": about 40%.
+- **What the result would and would not show:** it shows the data-size sensitivity of this model on this matching. It does not show that a bigger set built with a looser caliper keeps the same quality (that needs Check 1 and a new build), and it does not choose among the options at the decision meeting.
+- Code: `scripts/analysis_learning_curve_wide.py`, `tests/test_learning_curve_wide.py`.
