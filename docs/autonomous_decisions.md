@@ -918,3 +918,21 @@ Chosen by Nicholas (`curve`). Decision support, not a budget candidate (like A53
 - **Prediction, written before running:** slope of 0.010 to 0.020 per doubling, anchored on A53 (0.016 per doubling for the tiny CNN, a different model). Points (mean validation AUROC): 25% 0.74 to 0.77, 50% 0.76 to 0.785, 75% 0.78 to 0.79. Chance of "steep": about 40%.
 - **What the result would and would not show:** it shows the data-size sensitivity of this model on this matching. It does not show that a bigger set built with a looser caliper keeps the same quality (that needs Check 1 and a new build), and it does not choose among the options at the decision meeting.
 - Code: `scripts/analysis_learning_curve_wide.py`, `tests/test_learning_curve_wide.py`.
+
+**Result (`data/processed/v2/learning_curve_wide_D.json`, validation only, shift-averaged, test not scored; 100% point from A60 step a):**
+
+| Training pairs | Share | Mean validation AUROC | Runs (min to max) | Best epochs |
+|---|---|---|---|---|
+| 1,475 | 25% | 0.7137 | 0.701 to 0.727 | 36, 40, 39 |
+| 2,950 | 50% | 0.7616 | 0.761 to 0.763 | 38, 27, 21 |
+| 4,424 | 75% | 0.7808 | 0.779 to 0.783 | 20, 28, 32 |
+| 5,899 | 100% | 0.7932 | 0.790 to 0.799 | (A60) |
+
+- **Reading under the declared rule: steep.** The straight-line fit gives +0.040 per doubling (steep is 0.015 or more). **Prediction (0.010 to 0.020 per doubling) missed**: `wide_12` is far more data-hungry than the tiny CNN of A53 (0.016).
+- **Caveat that inflates the slope:** the 25% runs stopped at 36, 40 and 39 epochs against a cap of 40, and one 50% run at 38, so the small-data points are probably under-trained. Using only the last steps, the gain per doubling falls: 50% to 100% is +0.0316 for one doubling, and the
+  steps in doubling units are 0.048, 0.033 and 0.030 (25 to 50, 50 to 75, 75 to 100). It is steep by the rule on any of these, and slowing down.
+- **Positives, not negatives, carry the gain:** A63 gave 4.4 times more negatives with the same positives and gained only +0.005, while adding pairs (both classes) gains about 0.03 per doubling.
+- **My earlier estimate of "a set about 3 times bigger" was wrong in practice.** A43 limited the population to the lowest 40% of GC (11,906 promoters) because windows rich in GC and CpG are scarce in the genome. Relaxing the cut gives, from A43's own table and without changing the
+  matching rules: p45 about 9,850 pairs (+7%), p50 about 10,490 (+14%, coverage 70.5%, at the floor), p60 about 11,540 (+26%, coverage 64.4%, below the Tier 2 floor of 70%), p70 about 12,240 (+33%, coverage 58.8%, below the floor). At 0.03 per doubling, +14% is about +0.006
+  and +33% about +0.012, and the added promoters are GC-richer, so the claim would change too. Pairs-with-replacement matching (one genome window serving several promoters) would raise coverage, but it is a new method with no source read, and it is not proposed here.
+- **What it shows:** data size is the one lever with real size, and it is capped by the scarcity of matchable genome windows. It does not show that any way of getting more pairs exists within the matching rules.
