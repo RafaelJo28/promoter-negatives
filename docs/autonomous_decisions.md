@@ -669,7 +669,7 @@ All items below were decided by Nicholas in conversation on 2026-11-27 and are r
 - **Gate:** stays at test AUROC >= 0.80, not lowered, "inconclusive" is not the plan. Frozen text: `decision_rules.md` section 3, "A run is explained only if test AUROC >= 0.80".
   That text says "a run" and does not say how seeds combine in the pilot. **Interpretation chosen (Option A):** the pilot gate is judged on the mean over seeds, and the ensemble
   (average of the seeds' predictions) is reported as a labelled extra. The main-stage rule stays per run, as written. Supervisors should see this as an interpretation.
-  Seed spread in the A57 controls is 0.001 to 0.015, so seed averaging does not close the current gap of about 0.013.
+  Seed spread in the A57 controls is 0.001 to 0.015. (Corrected by A59: this did not mean averaging is useless. The ensemble of 3 seeds scored about 0.012 above the seed mean.)
 - **Shift:** the gate is judged on the shifted-crop region-pooling CNN (proposal Ch. V D, +/-20 letters). A no-shift CNN is not run, because it could clear 0.80 by the same
   start-site shortcut as the 16-number model (not tested). **Possible weakness:** the value 20 has no rationale. The proposal (Ch. V D) states the purpose of the shift ("The shifts reduce dependence
   on one fixed motif position, although other position-related shortcuts may remain") but not why 20, and Nicholas confirmed there was no reason for the value. Published models from 2021 onward use shifts from about 3 to 1,024 letters with no common rule, so shift size is
@@ -709,3 +709,21 @@ Script `scripts/cv_position_cnn.py`, tests `tests/test_cv_position_cnn.py`. Resu
 - **Prediction, written before running:** mean test AUROC over folds between 0.78 and 0.79, below 0.80. Time: about 5 minutes per run, about 75 minutes in total (estimate from A56 logs).
 - **Caveat to state with the result:** the original test pairs sit inside the folds, so the estimate is not fully clean. Region pooling was chosen after reading test numbers (A57, selection
   risk), so this cross-validation reduces that risk and does not remove it.
+
+**Result (run 2026-11-27, 15 runs, about 80 minutes, `data/processed/v2/cv_position_cnn_D.json`):**
+
+| Fold | Test pairs | Seed mean test AUROC | Ensemble of 3 seeds |
+|---|---|---|---|
+| 0 | 1,836 | 0.8025 | 0.8153 |
+| 1 | 1,835 | 0.8003 | 0.8128 |
+| 2 | 1,835 | 0.7825 | 0.7942 |
+| 3 | 1,834 | 0.7922 | 0.8041 |
+| 4 | 1,834 | 0.7859 | 0.7973 |
+| **Mean over folds** | | **0.7927 +/- 0.0087 (SD across folds)** | **0.8047** |
+
+- **Gate under A58 Option A (mean over seeds): not met.** 0.7927 against 0.80. Two of five folds are at or above 0.80, three are below. Of 15 single runs, 3 reach 0.80 (best 0.8095,
+  lowest 0.7812, and one run at 0.7999).
+- **Prediction (0.78 to 0.79): missed by 0.003 on the high side.** The seed spread assumed in the design (about 0.003) was too small: runs within one fold differ by up to 0.015.
+- **Ensemble (labelled extra, not the gate): 0.8047.** Averaging 3 seeds adds about 0.012. Three of five folds are at or above 0.80. The frozen text (`decision_rules.md` section 3) says
+  "A run", so the ensemble is not a run, and the main stage explains single runs.
+- Caveat stands: the original test pairs sit inside the folds, and region pooling was chosen after reading test numbers (A57).
