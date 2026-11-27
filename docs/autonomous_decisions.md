@@ -756,3 +756,23 @@ Code: `predict_probabilities_shift_averaged` in `explain/tiny_cnn.py`, `scripts/
 - **Prediction (+0.002 to +0.008): held**, at the top of the range.
 - The centred scores match the A56 `wide_12` validation scores for the same seeds (0.785, 0.791, 0.781), so the retraining reproduces the earlier runs.
 - Next: step b, the frozen 5-fold cross-validation with averaging on (the gate number). The switch in `scripts/cv_position_cnn.py` is added for it.
+
+**Step b result (`data/processed/v2/cv_position_cnn_D_shift_averaged.json`, frozen `wide_12`, 5 folds x 3 seeds, test averaged over 41 shifts):**
+
+| Fold | Test pairs | Seed mean, A59 centred | Seed mean, A60 averaged | Ensemble of 3 seeds, averaged |
+|---|---|---|---|---|
+| 0 | 1,836 | 0.8025 | 0.8100 | 0.820 |
+| 1 | 1,835 | 0.8003 | 0.8080 | 0.819 |
+| 2 | 1,835 | 0.7825 | 0.7900 | 0.800 |
+| 3 | 1,834 | 0.7922 | 0.7970 | 0.807 |
+| 4 | 1,834 | 0.7859 | 0.7920 | 0.802 |
+| **Mean over folds** | | **0.7927** | **0.7993 +/- 0.0090 (SD across folds)** | **0.8097** |
+
+- **Gate under A58 Option A (mean over seeds): not met.** 0.7993 against 0.80, short by 0.0007. Two of five folds are at or above 0.80. Of 15 single runs, 7 reach 0.80 (3 in A59).
+- **Prediction (0.795 to 0.800): held.** The result sits at the top of the range.
+- **Gain over A59:** every one of the 15 runs improves (mean +0.0067, smallest +0.0027), so the gain is consistent and is not noise.
+- **Ensemble (labelled extra, not the gate):** 0.8097, up from 0.8047. All five folds are at or above 0.80.
+- The gate is not rounded up. 0.7993 is below 0.80 and is reported as below.
+- Caveats stand: the original test pairs sit inside the folds, and region pooling was chosen after reading test numbers (A57).
+- **Budget used: 1 of 4.** Candidate 3 adopted and failed the gate by 0.0007. Next by Nicholas's direction: candidate 1 (deeper 2-conv position-aware CNN). Its design, validation rule and prediction are written
+  before any code, and one run is timed before seed counts are fixed.
