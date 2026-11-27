@@ -861,3 +861,27 @@ Code: `scripts/analysis_extra_negatives_selection.py`, `positive_weight` in `tra
 **Step 0 result (run before any training):**
 - (a) **0 of 20,106 extra windows overlap a validation or test window** (negatives by chromosome and start, positives by TSS minus 300, any overlap of the 601 letters). The original split stays clean.
 - (b) **Negatives per promoter by GC quarter, lowest to highest: 4.93, 4.70, 4.23, 3.78.** The GC-richest promoters have about 23% fewer negatives than the GC-poorest, so the skew named in the design is real but moderate. Step a proceeds as declared, and the skew is a caveat for the reading of the result.
+
+**Step a result (`data/processed/v2/extra_negatives_selection_D.json`, validation only, shift-averaged, test not scored; 26,005 negatives for 5,899 promoters, 4.41 each):**
+
+| Seed | Best epoch | Validation AUROC, A60 baseline | Validation AUROC, 4.4 negatives per promoter | Gain | Run time |
+|---|---|---|---|---|---|
+| 0 | 23 | 0.7904 | 0.7953 | +0.0049 | 809 s |
+| 1 | 20 | 0.7989 | 0.8009 | +0.0020 | 732 s |
+| 2 | 17 | 0.7902 | 0.7982 | +0.0080 | 533 s |
+| **Mean** | | 0.7932 | 0.7981 | **+0.0049** | |
+
+- **Not adopted, by the rule as declared.** Every seed gained, but the mean gain of +0.0049 is 0.0001 below the 0.005 needed. The rule is not rounded. Step b does not run, and the test split was never scored.
+- **Prediction (-0.005 to +0.008): held.** The gain is inside the range, in its upper half. The adoption chance of about 20% was a fair estimate of a close call.
+- The 0.005 threshold was my choice (A60) with no source, so a 0.0001 miss is not a finding that extra negatives do not work. It is also not a pass. Only Nicholas can decide whether to run step b as an exception, and it would be logged as one.
+- Runs took 9 to 13 minutes each, faster than the 15 to 25 minutes guessed. A step b of 15 runs would take about 2.5 to 3.5 hours.
+- **Budget used: 4 of 4. The decision meeting of A58 is now due.**
+
+### Evidence for the decision meeting (all Recipe D, frozen `wide_12`, one machine)
+| Step | Result | Gate (0.80, seed mean) |
+|---|---|---|
+| A59 baseline, 5-fold CV | 0.7927 | not met |
+| A60 shift averaging, 5-fold CV | 0.7993 (ensemble 0.8097) | not met, short by 0.0007 |
+| A61 deeper CNN, validation | 0.7719 against 0.7932 | not adopted |
+| A62 weight averaging, validation | +0.0014 | not adopted |
+| A63 extra negatives, validation | +0.0049 (every seed gains) | not adopted, short by 0.0001 |
