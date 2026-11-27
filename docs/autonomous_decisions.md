@@ -822,3 +822,17 @@ Chosen by Nicholas from two options (the other was several negatives per trainin
 - Code: `train_with_early_stopping(..., average_last_epochs)` in `scripts/cv_position_cnn.py` (window 1 gives exactly the earlier results, checked against the previous function), `scripts/analysis_weight_averaging.py`, `tests/test_weight_averaging.py`.
 - **Unverified background:** I have not read a source for weight averaging. Any citation must be published 2021 or later.
 - **If this fails:** budget used 3 of 4, and the last slot is several negatives per training promoter (the declared candidate 2). Its code exists for the tiny CNN only (`scripts/analysis_extra_negatives.py`), and the extra-pass files are on disk.
+
+**Step a result (`data/processed/v2/weight_averaging_selection_D.json`, validation only, shift-averaged, test not scored):**
+
+| Seed | Best epoch | Validation AUROC, A60 baseline | Validation AUROC, weights averaged over 3 epochs | Gain |
+|---|---|---|---|---|
+| 0 | 18 | 0.7904 | 0.7913 | +0.0009 |
+| 1 | 26 | 0.7989 | 0.7996 | +0.0007 |
+| 2 | 23 | 0.7902 | 0.7929 | +0.0027 |
+| **Mean** | | 0.7932 | 0.7946 | **+0.0014** |
+
+- **Not adopted.** Every seed gained, but the mean gain of +0.0014 is below the 0.005 needed. Step b does not run, and the test split was never scored.
+- **Prediction (+0.002 to +0.006): missed by 0.0006 on the low side.** The direction was right and the size was smaller than expected.
+- Reading: weight averaging recovers about a tenth of the ensemble's gain, not a third. The ensemble gain comes from different seeds disagreeing, and one run's last epochs are too alike for averaging to reproduce it.
+- **Budget used: 3 of 4.** One slot is left: several negatives per training promoter.
