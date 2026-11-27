@@ -95,11 +95,12 @@ def mean_of_states(states):
     return {name: torch.stack([state[name] for state in states]).mean(dim=0) for name in states[0]}
 
 
-def train_with_early_stopping(variant, seed, train, validation, architecture="shallow", average_last_epochs=1):
+def train_with_early_stopping(variant, seed, train, validation, architecture="shallow", average_last_epochs=1, positive_weight=None):
     """Returns the model at its best validation epoch, that epoch, and its validation AUROC.
 
     With average_last_epochs > 1, the model that is scored and kept is the mean of the weights saved at the ends of that many latest epochs
     (docs/autonomous_decisions.md A62). Training continues from the raw weights. 1 scores the raw weights.
+    positive_weight (negatives per promoter) keeps the classes balanced when the training set holds extra negatives (A63).
     """
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
@@ -109,7 +110,7 @@ def train_with_early_stopping(variant, seed, train, validation, architecture="sh
     optimizer = torch.optim.AdamW(model.parameters(), lr=LEARNING_RATE, weight_decay=WEIGHT_DECAY)
     best_score, best_epoch, best_state = -1.0, 0, None
     for epoch in range(1, MAX_EPOCHS + 1):
-        train_epoch(model, optimizer, train[0], train[1], rng)
+        train_epoch(model, optimizer, train[0], train[1], rng, pos_weight=positive_weight)
         recent_states.append({name: tensor.clone() for name, tensor in model.state_dict().items()})
         scoring_model.load_state_dict(mean_of_states(recent_states))
         score = auroc(scoring_model, *validation)

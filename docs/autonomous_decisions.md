@@ -836,3 +836,28 @@ Chosen by Nicholas from two options (the other was several negatives per trainin
 - **Prediction (+0.002 to +0.006): missed by 0.0006 on the low side.** The direction was right and the size was smaller than expected.
 - Reading: weight averaging recovers about a tenth of the ensemble's gain, not a third. The ensemble gain comes from different seeds disagreeing, and one run's last epochs are too alike for averaging to reproduce it.
 - **Budget used: 3 of 4.** One slot is left: several negatives per training promoter.
+
+### A63. Budget candidate 2 (the last slot): several natural negatives per training promoter, design and prediction written before any code (D19, 2026-11-27) [approved by Nicholas, 2026-11-27]
+Chosen as the last of the 4 budget slots. Budget used after this: 4 of 4. A decision meeting follows if it fails (A58).
+- **What already exists:** `scripts/make_recipe_d_v2_extra.py` built up to 4 extra natural windows per original training promoter (files `data/processed/recipe_d_v2_extra_pass1.csv` to `pass4.csv`, 5,353, 5,087, 4,911 and 4,757 windows). Same caliper box, nearest match on 96 values, no reuse or overlap
+  with any earlier partner (A54). Validation and test promoters have none, so the original split stays clean and nothing needs rebuilding.
+- **Evidence so far (weak):** A54 tried it on the position-blind tiny CNN only, with 2 seeds: test AUROC 0.665 at 1 negative per promoter, 0.634 at 2, 0.650 at 3 and 0.684 at 4.4 (spread up to 0.036). It has never been tried on `wide_12`.
+- **Known weaknesses of the extra windows (A54):** their balance is looser (largest leftover bias 0.2 to 0.3 against 0.05 in the main build), and later passes miss GC-rich promoters (60% coverage in the top GC quarter in pass 4). Promoters with fewer negatives are weighted the same,
+  so a GC pattern could be learnt from the training set that the one-to-one test set does not share.
+- **Design (one configuration, no grid):** `wide_12`, the A60 training recipe and shift-averaged scoring, trained on every original training pair plus every extra window of passes 1 to 4 (about 4.4 negatives per promoter, "k=5" in A54). Positives are weighted by the
+  negative-to-positive ratio so the classes stay balanced (`pos_weight` already exists in `train_epoch`). Validation and test are the original one-to-one sets. I choose k=5 because it is the only setting that moved in A54. That is my choice with no source.
+- **Step 0, data checks before training, reported either way:** (a) no extra window overlaps a validation or test pair's window (by chromosome and start), (b) negatives per promoter by GC quarter, so the skew above is measured and not assumed.
+- **Step a, selection on validation only:** original split, seeds 0, 1 and 2, validation AUROC averaged over 41 shifts, compared seed by seed with the A60 baseline (0.7904, 0.7989, 0.7902). Test not scored.
+- **Adopt if** every seed beats its baseline and the mean gain is at least 0.005 (the rule of A60 and A62).
+- **Step b, only if adopted:** the frozen 5-fold cross-validation with extras added only to training folds (validation and test inside each fold stay one-to-one). The 3,275 pairs of the original validation and test splits have no extras, so some promoters keep one negative. The seed mean
+  is the gate (Option A). One run is timed first. If a run takes more than 30 minutes, seeds per fold are cut to 2 and that is logged before running.
+- **Prediction, written before running:** validation gain of -0.005 to +0.008 over the baseline, so adoption is about a 20% chance. If step b runs, seed-mean test AUROC of 0.800 to 0.808.
+- **Cost, unmeasured:** about 4 times the data per epoch, so roughly 15 to 25 minutes per run. Step a about 1 hour. Step b, if it runs, about 5 to 6 hours.
+- **Consequence to decide before adopting, not before step a:** a Recipe D model trained on 4.4 negatives per promoter is no longer the one-to-one Recipe D of the proposal, and the other recipes (C and the rest) are one-to-one. Cross-recipe comparisons would then differ in training-set ratio. Adopting
+  it means either giving every recipe the same ratio (Recipe C can generate any number, the others cannot) or logging a deviation. Step a alone does not commit to either.
+
+Code: `scripts/analysis_extra_negatives_selection.py`, `positive_weight` in `train_with_early_stopping` (`scripts/cv_position_cnn.py`), `tests/test_extra_negatives_selection.py`.
+
+**Step 0 result (run before any training):**
+- (a) **0 of 20,106 extra windows overlap a validation or test window** (negatives by chromosome and start, positives by TSS minus 300, any overlap of the 601 letters). The original split stays clean.
+- (b) **Negatives per promoter by GC quarter, lowest to highest: 4.93, 4.70, 4.23, 3.78.** The GC-richest promoters have about 23% fewer negatives than the GC-poorest, so the skew named in the design is real but moderate. Step a proceeds as declared, and the skew is a caveat for the reading of the result.
