@@ -729,3 +729,16 @@ Script `scripts/cv_position_cnn.py`, tests `tests/test_cv_position_cnn.py`. Resu
 - Caveat stands: the original test pairs sit inside the folds, and region pooling was chosen after reading test numbers (A57).
 - **Decision (Nicholas, 2026-11-27): Option A.** The gate stays the mean over seeds, so it is not met. The ensemble is reported as an extra only. The supervisors are not asked whether
   the ensemble may count. The improvement budget of A58 starts.
+
+### A60. Budget candidate 3: average predictions over shifted crops at test time, design and prediction written before it runs (D19, 2026-11-27)
+Chosen first by Nicholas because it is the cheapest (candidate 1, the deeper CNN, is next if this fails). Budget used after this: 1 of 4.
+Code: `predict_probabilities_shift_averaged` in `explain/tiny_cnn.py`, `scripts/analysis_shift_averaging.py`, `tests/test_shift_averaging.py`.
+- **Idea:** training crops are shifted by -20 to +20 letters and evaluation scores only the centred crop. Instead, score all 41 shifts of the 601-letter window and average the predicted
+  probabilities. All 41 shifts are used, so there is no shift set to tune. The averaging applies to one trained model, so it gives a per-run score, which fits the frozen wording "A run".
+- **Step a, selection on validation only:** retrain `wide_12` on the original split (5,899 train, 1,483 validation), seeds 0, 1 and 2 (the earlier models were not saved). Score validation
+  centred and averaged with the same models. The test split is not scored in step a.
+- **Adopt if** the averaged validation AUROC beats the centred one for all 3 seeds and the mean gain is at least 0.005. The 0.005 is my choice (a paired comparison is less noisy than comparing
+  two models, so the 0.01 rule used for model variants is not applied). It is not from a source.
+- **Step b, only if adopted:** rerun the frozen 5-fold cross-validation of A59 with averaging on. That number is the gate number. A switch for it is added to `scripts/cv_position_cnn.py` only then.
+- **Prediction, written before running:** validation gain of +0.002 to +0.008 (so adoption is roughly a coin flip). If step b runs, seed-mean test AUROC of 0.795 to 0.800.
+- **Unverified background:** Enformer and DeepSEA average over shifted or reversed inputs. I have not read either paper.

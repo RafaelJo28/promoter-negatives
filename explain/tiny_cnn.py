@@ -113,6 +113,23 @@ def auroc(model, base_indices, labels):
     return float(roc_auc_score(labels, predict_logits(model, base_indices)))
 
 
+def predict_probabilities_shift_averaged(model, base_indices, batch_size=512):
+    """Mean predicted probability over every crop shift used in training (-MAX_SHIFT to +MAX_SHIFT)."""
+    model.eval()
+    shift_count = 2 * MAX_SHIFT + 1
+    probability_sum = np.zeros(len(base_indices))
+    with torch.no_grad():
+        for shift in range(shift_count):
+            for start in range(0, len(base_indices), batch_size):
+                batch = one_hot(base_indices[start:start + batch_size, shift:shift + CROP])
+                probability_sum[start:start + batch_size] += torch.sigmoid(model(batch).squeeze(1)).numpy()
+    return probability_sum / shift_count
+
+
+def auroc_shift_averaged(model, base_indices, labels):
+    return float(roc_auc_score(labels, predict_probabilities_shift_averaged(model, base_indices)))
+
+
 def train_epoch(model, optimizer, base_indices, labels, rng, batch_size=128, pos_weight=None):
     model.train()
     order = rng.permutation(len(base_indices))
