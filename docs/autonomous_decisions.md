@@ -793,3 +793,17 @@ Chosen second by Nicholas. Budget used after this: 2 of 4.
 - **Step b, only if adopted:** the frozen 5-fold cross-validation, 3 seeds per fold, shift-averaged. That number is the gate number. One run is timed first. If it takes more than 15 minutes, seeds per fold are cut to 2 and that is logged before running.
 - **Prediction, written before running:** mean validation AUROC of 0.775 to 0.795, so no adoption. Chance of reaching 0.8032: about 15%. If adopted and step b runs: seed-mean test AUROC of 0.800 to 0.810.
 - **If this fails:** budget used 2 of 4. Candidates 3 and 4 are not yet written and need new designs with evidence behind them.
+
+**Step a result (`data/processed/v2/deep_cnn_selection_D.json`, validation only, shift-averaged, test not scored):**
+
+| Seed | Best epoch | Validation AUROC, centred | Validation AUROC, averaged |
+|---|---|---|---|
+| 0 | 13 | 0.7733 | 0.7809 |
+| 1 | 16 | 0.7650 | 0.7718 |
+| 2 | 14 | 0.7555 | 0.7630 |
+| **Mean** | | 0.7646 | **0.7719** |
+
+- **Not adopted.** 0.7719 is below the 0.8032 needed, and below the `wide_12` baseline of 0.7932 by 0.021. Step b does not run, and the test split was never scored.
+- **Prediction (0.775 to 0.795): missed by 0.003 on the low side.** The direction (no adoption) was right, and the model was slightly worse than I expected. No seed collapsed. Each run took 3.5 to 4 minutes.
+- Reading: a second detector layer with no pooling between layers did not help and cost about 0.02. This matches the earlier tiny-CNN result (depth has not helped on Recipe D).
+- **Budget used: 2 of 4.** Two candidates remain. They are not yet written and each needs a design with evidence behind it.
