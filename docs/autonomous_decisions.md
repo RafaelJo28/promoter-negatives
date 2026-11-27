@@ -727,3 +727,5 @@ Script `scripts/cv_position_cnn.py`, tests `tests/test_cv_position_cnn.py`. Resu
 - **Ensemble (labelled extra, not the gate): 0.8047.** Averaging 3 seeds adds about 0.012. Three of five folds are at or above 0.80. The frozen text (`decision_rules.md` section 3) says
   "A run", so the ensemble is not a run, and the main stage explains single runs.
 - Caveat stands: the original test pairs sit inside the folds, and region pooling was chosen after reading test numbers (A57).
+- **Decision (Nicholas, 2026-11-27): Option A.** The gate stays the mean over seeds, so it is not met. The ensemble is reported as an extra only. The supervisors are not asked whether
+  the ensemble may count. The improvement budget of A58 starts.
