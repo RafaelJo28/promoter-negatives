@@ -216,7 +216,7 @@ Scientifically it is gated by feasibility check 2 (real-versus-C and real-versus
 
 | Item | Where |
 |---|---|
-| Recipe D v1 Rejected, v2 Tier 2 (deviation 10, accepted by Nicholas, supervisors not yet told) | `docs/deviations.md`, A42 to A49, D17 |
+| Recipe D v1 Rejected, v2 Tier 2 (deviation 10, accepted by Nicholas, supervisors since told) | `docs/deviations.md`, A42 to A49, D17 |
 | Choosing the GC cutoff, caliper units, bias-correction gain and stop rule | A43, A44, A46 |
 | The v1 freeze was done knowing coverage would fail | A20 |
 | Which limits the pilot raised (two Tier 1 limits) | A16, deviation 8 |
@@ -233,7 +233,7 @@ Scientifically it is gated by feasibility check 2 (real-versus-C and real-versus
 | Stability check, freeze, full runs (20 promoter CNNs, 10 fingerprint CNNs, 1 label-shuffle control) | GPU access and the check 2 result |
 | Fault-tolerance check on the real servers | GPU servers (step 5.4) |
 | Per-run JSON for the statistics, and the motif-to-family mapping | Jovanney |
-| Supervisor review of deviation 10 | Nicholas (deferred) |
+| Supervisor answer on deviation 10 (told; they asked why not Hadad's A and B against Recipe C, see D20) | Nicholas |
 | D15 and D16 content, still unrecorded | Nicholas |
 | Merge with `origin/main` (Git LFS commit may conflict in `data/raw`) | Nicholas and Jovanney |
 

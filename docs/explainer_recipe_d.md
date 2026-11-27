@@ -251,7 +251,7 @@ regression gives 0.589 for D (0.693 for v1) and 0.877 for C on the same promoter
 - **Who is covered.** The 9,174 covered promoters have mean CpG count 12, against 56 for those left out. No CpG-island-rich
   promoter is covered, so conclusions apply to low-GC promoters only, and H2 (GC-rich against GC-poor) loses its Recipe D side for
   GC-rich promoters.
-- **Review status.** Nicholas accepted v2 with the caveats understood. The supervisors have not been told.
+- **Review status.** Nicholas accepted v2 with the caveats understood. The supervisors have since been told. Their comment: why not just use Hadad's A and B negatives and compare with Recipe C (D20).
 
 ---
 

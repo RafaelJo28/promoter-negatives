@@ -167,7 +167,7 @@ the trinucleotide check, 0.589, is independent). He chose to accept v2 with that
 
 Still open:
 - **Supervisor review.** The change was designed after Recipe D v1 was graded, so it is deviation 10 in `docs/deviations.md`.
-  The supervisors have not been told.
+  The supervisors have since been told. Their comment: why not just use Hadad's A and B negatives and compare with Recipe C (D20).
 - **Pilot gate.** CPU previews of feasibility check 2 are in A50 and A51. The real check still needs the GPU servers.
 
 ---
