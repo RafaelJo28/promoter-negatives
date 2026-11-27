@@ -885,3 +885,25 @@ Code: `scripts/analysis_extra_negatives_selection.py`, `positive_weight` in `tra
 | A61 deeper CNN, validation | 0.7719 against 0.7932 | not adopted |
 | A62 weight averaging, validation | +0.0014 | not adopted |
 | A63 extra negatives, validation | +0.0049 (every seed gains) | not adopted, short by 0.0001 |
+
+### A64. Literature search for a replacement Recipe D, and two diagnostics before building anything (D19, 2026-11-27)
+Trigger: after the budget of A58 was spent with Recipe D at 0.7993 (A60), Nicholas asked for a literally different construction of the negatives that keeps the composition values of the promoters, with a source (2021 or later) and a result at least 1 point above 0.80, not near the threshold.
+- **Literature search:** three agents read 14 papers; the notes are in `docs/negative_methods_literature.md`. Tourne et al. (2026) and Hadad et al. (2026) were checked by me against the raw full text. Finding: no 2021 or later paper builds human promoter negatives that are
+  composition-matched, free of regulatory evidence and reported with an AUROC. Easy negatives (shuffled, GC-matched synthetic) score 0.94 to 0.99 but fall to about 63% (shuffled) on an honest test (Tourne). Natural negatives matched on length, GC and repeats were the best of five types (Tourne,
+  about 86% on the honest test). Honest tasks in the literature sit around 0.77 to 0.86 for CNNs, none of them promoter tasks.
+- **Consequence for Recipe C:** its 0.95 to 0.96 is the easy end. A 3-letter-pattern logistic regression already reaches 0.869 on real-versus-C (earlier finding), and the literature above says high scores on shuffled negatives are the least trustworthy kind.
+- **Diagnostic 1 (`scripts/analysis_ccre_overlap.py`, validation only, test not scored; ENCODE cCRE registry V3, 1,063,878 elements, `data/raw/ccre/GRCh38-cCREs.bed`, not committed):**
+
+| 601-letter windows | touching any cCRE | promoter-like (PLS) | enhancer-like (pELS + dELS) |
+|---|---|---|---|
+| real promoters (9,174 covered) | 0.764 | 0.503 | 0.393 + 0.146 |
+| Recipe D negatives | **0.462** | 0.000 | 0.034 + 0.408 |
+| random genome windows (20,000) | 0.220 | 0.009 | 0.032 + 0.171 |
+
+  Recipe D negatives touch regulatory elements twice as often as random windows, mostly distal enhancer-like ones, because matching composition to promoters picks GC-rich windows. But the model does **not** score those negatives higher (2 seeds, 672 touching and 811 clean validation negatives):
+  mean score 0.404 against 0.407 (seed 0, Mann-Whitney p 0.58) and 0.440 against 0.447 (seed 1, p 0.77). AUROC against clean negatives only: 0.7875 and 0.7961, against 0.7904 and 0.7989 for all negatives. The all-negatives values reproduce the A60 baselines exactly.
+  **Reading: removing cCRE-touching negatives would not raise this model's AUROC, so a cleaner pool by this filter is not supported.** Limits: cCREs are an aggregate over cell types, and a model retrained on a filtered set could still behave differently (not tested).
+- **Diagnostic 2 (`scripts/make_recipe_flank.py`, `recipe_flank_v1.csv`):** one window per covered promoter, 601 to 1,200 letters up or downstream on its strand with no known TSS inside (9,035 of 9,174 built). Check 1 verdict **Rejected**: the composition-only classifier separates real from flank at AUROC 0.805
+  (upper 0.816, against 0.495 for Recipe D v2), with repeat content, TA dinucleotides and G in zone 2 worst. A model could pass on composition alone. Not trained, because any score would be driven by composition.
+- **Outcome:** neither route yields a replacement. Open question for the decision meeting: whether more promoters (the covered set is 31% of the 29,597) would lift Recipe D, which needs a learning curve for `wide_12` first. Not run.
+- **Citation gap:** the ENCODE cCRE registry paper of 2020 (Moore et al.) is older than 2021. A 2021 or later citation for the registry is needed before it is cited, and the data URL alone is listed here.
