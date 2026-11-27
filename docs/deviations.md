@@ -209,8 +209,10 @@ Tier 2 limits. They say nothing about CpG-island-rich promoters, and H2 has no R
 
 ## 11. Region pooling in the Recipe D pilot CNN
 
-**Proposal:** the pilot CNN starts as a position-blind model (global pooling over the window), trained on random 561-letter crops with a shift of up to
-+/-20 letters (Ch. V D). It must reach test AUROC 0.80 on each recipe (feasibility check 2, `decision_rules.md` section 3).
+**Proposal:** Ch. V D trains on random 561-letter crops with a shift of up to 20 letters ("The shifts reduce dependence on one fixed motif position, although other
+position-related shortcuts may remain") and the pilot CNNs for real-versus-C and real-versus-D must each reach test AUROC 0.80 (feasibility check 2, `decision_rules.md`
+section 3). The proposal does not specify how the CNN pools. The pilot CNN in the repo (`TinyPromoterCNN` with `position_bins=1`) pools over the whole window.
+If a check fails, the proposal says "the design is revised or the claims the results can support are limited".
 
 **What happened:** the position-blind CNN scored 0.647 to 0.686 on Recipe D. A shallow CNN that pools over several regions of the window instead of the whole window
 scores 0.779 to 0.788 on D and 0.950 to 0.961 on C, same grid, no tuning for C (A56, A57). Test AUROC rises with the number of regions (1: 0.697, 5: 0.765, 6: 0.779,
@@ -224,7 +226,7 @@ improvement budget are in A58.
 included test numbers (A57, selection risk). Region pooling is standard coarse-position CNN design, not a new method.
 
 **Effect on the claims:** a pass shows that a region-aware CNN separates real promoters from Recipe D, not that a position-blind one does. The final number
-comes from one frozen configuration run through 5-fold cross-validation. Possible weakness: the +/-20 letter shift has no recorded rationale (A58). The original test pairs sit inside the folds, so that estimate is not fully clean (A58).
+comes from one frozen configuration run through 5-fold cross-validation. Possible weakness: the value +/-20 has no recorded rationale, only a stated purpose (A58). The original test pairs sit inside the folds, so that estimate is not fully clean (A58).
 
 **Status:** accepted by Nicholas on 2026-11-27. Supervisor review: not recorded here.
 

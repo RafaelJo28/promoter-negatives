@@ -671,8 +671,8 @@ All items below were decided by Nicholas in conversation on 2026-11-27 and are r
   (average of the seeds' predictions) is reported as a labelled extra. The main-stage rule stays per run, as written. Supervisors should see this as an interpretation.
   Seed spread in the A57 controls is 0.001 to 0.015, so seed averaging does not close the current gap of about 0.013.
 - **Shift:** the gate is judged on the shifted-crop region-pooling CNN (proposal Ch. V D, +/-20 letters). A no-shift CNN is not run, because it could clear 0.80 by the same
-  start-site shortcut as the 16-number model (not tested). **Possible weakness:** the size of the shift has no rationale. It was set in the proposal and no reason was
-  recorded (Nicholas confirmed there was none). Published models from 2021 onward use shifts from about 3 to 1,024 letters with no common rule, so shift size is
+  start-site shortcut as the 16-number model (not tested). **Possible weakness:** the value 20 has no rationale. The proposal (Ch. V D) states the purpose of the shift ("The shifts reduce dependence
+  on one fixed motif position, although other position-related shortcuts may remain") but not why 20, and Nicholas confirmed there was no reason for the value. Published models from 2021 onward use shifts from about 3 to 1,024 letters with no common rule, so shift size is
   treated as a tunable hyperparameter, kept at +/-20 and not tested. These recent sources were read only as search summaries and need checking before they are cited:
   EvoAug (Genome Biology, 2023) and the 2022 epigenomic-profile model comparison (PMC10270674). A reader can fairly ask why 20 and not another value.
   A sensitivity test (shifts 0, 5, 10, 20 and 40 on validation, all reported, none used to pick) was offered and not chosen.
