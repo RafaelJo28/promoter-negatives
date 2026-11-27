@@ -660,3 +660,33 @@ regions at all, which fits the signal map (the difference is in a stretch of ten
 pair. That is expected, because the CNN trains on crops shifted by up to 20 letters (proposal Ch. V D), which blurs the exact pair. The earlier statement that
 the CNN's 0.79 is mostly the two-letter cue is withdrawn. The plateau from 12 to 24 regions (0.784 to 0.788) is within noise, and no finer variant was added, to avoid
 searching for 0.80.
+
+### A58. Plan to rescue Recipe D under the 0.80 gate: stop rule, budget, seed rule, compute, priority (D19, 2026-11-27)
+All items below were decided by Nicholas in conversation on 2026-11-27 and are recorded here. Region pooling is deviation 11.
+
+- **Priority:** Recipe D passing the gate comes first. Hadad baseline arms, signal maps for all four negative types, cross-recipe scoring, the signal-map novelty search
+  and Phases 3.2 to 5 wait until D passes. The D and C signal maps already exist.
+- **Gate:** stays at test AUROC >= 0.80, not lowered, "inconclusive" is not the plan. Frozen text: `decision_rules.md` section 3, "A run is explained only if test AUROC >= 0.80".
+  That text says "a run" and does not say how seeds combine in the pilot. **Interpretation chosen (Option A):** the pilot gate is judged on the mean over seeds, and the ensemble
+  (average of the seeds' predictions) is reported as a labelled extra. The main-stage rule stays per run, as written. Supervisors should see this as an interpretation.
+  Seed spread in the A57 controls is 0.001 to 0.015, so seed averaging does not close the current gap of about 0.013.
+- **Shift:** the gate is judged on the shifted-crop region-pooling CNN (proposal Ch. V D, +/-20 letters). A no-shift CNN is not run, because it would likely clear 0.80 by the same
+  start-site shortcut as the 16-number model. The size of the shift (versus about 3 in Basenji and Enformer) has no rationale or reference yet.
+- **Stop rule:** freeze one configuration (wide_12 was best on validation), run 5-fold cross-validation over all 9,174 pairs, report whatever it says. The original test pairs sit
+  inside the folds, so the estimate is not fully clean. The report says so. The spread among the five working variants (0.009) bounds the effect. The folds should reuse the
+  `group_id` of `scripts/build_split.py` so related promoters stay together. Not yet checked that the 9,174 v2 pairs map to it.
+- **Improvement budget:** at most 4 more candidates. Each is written down with a prediction before it runs, chosen on validation only. The final configuration gets one frozen
+  cross-validation. When the budget is spent, hold a decision meeting. "Then we stop" means assess and decide next steps, not end the project.
+  1. Deeper position-aware CNN with 2 conv layers.
+  2. Several negatives per training promoter (train split only, inside the frozen match tolerance, validation and test untouched, changes the build pipeline).
+  3. Averaging predictions over shifted crops at test time.
+  4. Reserve slot, declared after seeing 1 to 3.
+
+  Sources (multi-layer genomic CNNs such as Basset and DeepSEA, common practice, Basenji and Enformer) are from memory and unverified.
+- **Side check, not a budget slot:** frozen Nucleotide Transformer embeddings plus a linear model, CPU only, estimated 1 to 2 hours (unverified, 8 GB fit unknown). It tells whether 0.79
+  is a data ceiling or a model limit. It cannot pass the gate because it is not a CNN.
+- **Compute:** the servers are no longer available for training. All training runs on Nicholas's Mac (Apple M2, 8 GB per the earlier session), on CPU. Plans that assumed the 3 RTX 5080
+  servers (the 31-run plan, 10 seeds per recipe, ISM, TF-MoDISco, optional Nucleotide Transformer) need re-scoping for one laptop. Time one run before fixing seed counts.
+  A56 has CPU timings, but they are inflated where the laptop slept.
+- **Not decided:** if the gate still fails after the budget, one pivot was discussed: keep the 0.80 bar, make the 2x2 (Hadad original vs enhanced, shuffled vs natural) plus
+  signal maps the main result, and run the explanation stage on the models that pass. Nicholas must decide whether that counts, because "inconclusive as the plan" is ruled out.

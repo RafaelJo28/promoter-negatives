@@ -242,6 +242,13 @@ Ch. V D), which blurs exactly this cue, and is tested on the unshifted centre.
   without the shift as a disclosed deviation. Both numbers would be reported either way. The shallow-CNN controls finished (A57): one region 0.697, five regions 0.765,
 seven regions 0.773. The CNN's gain comes from regions in general and not from the exact start-site pair, so the CNN (0.79) does not use the two-letter cue much.
 
+**Update after A58 (2026-11-27, Nicholas): the shift question is decided, the gate is still not met.**
+- The gate is judged on the shifted-crop region-pooling CNN (the proposal's +/-20 letter shift). A no-shift CNN is not run. Region pooling is deviation 11.
+- The pilot gate counts the mean over seeds, with the ensemble reported as a labelled extra. `decision_rules.md` says "a run" and is silent on seeds in the pilot, so this is an
+  interpretation to show the supervisors.
+- Plan: freeze one configuration, 5-fold cross-validation, at most 4 more candidates chosen on validation, decision meeting when the budget is spent. Details in A58.
+- Compute: Nicholas's Mac, CPU only. Priority: D first. Status stays OPEN: D is about 0.012 to 0.013 under 0.80.
+
 ---
 
 ## D20. Hadad's negatives as a baseline (suggested by the lecturer) — OPEN

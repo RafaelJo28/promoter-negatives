@@ -203,3 +203,29 @@ Tier 2 limits. They say nothing about CpG-island-rich promoters, and H2 has no R
 **Status:** accepted by Nicholas on 2026-11-23 with the circular-grading caveat understood. The supervisors have not been told.
 
 **Date:** 2026-11-23, autonomous run at Nicholas's request (`docs/autonomous_decisions.md` A42 to A50).
+
+
+---
+
+## 11. Region pooling in the Recipe D pilot CNN
+
+**Proposal:** the pilot CNN starts as a position-blind model (global pooling over the window), trained on random 561-letter crops with a shift of up to
++/-20 letters (Ch. V D). It must reach test AUROC 0.80 on each recipe (feasibility check 2, `decision_rules.md` section 3).
+
+**What happened:** the position-blind CNN scored 0.647 to 0.686 on Recipe D. A shallow CNN that pools over several regions of the window instead of the whole window
+scores 0.779 to 0.788 on D and 0.950 to 0.961 on C, same grid, no tuning for C (A56, A57). Test AUROC rises with the number of regions (1: 0.697, 5: 0.765, 6: 0.779,
+7: 0.773, 12: 0.784, 24: 0.788). The signal map (A57) shows where the extra signal sits: a stretch of tens of letters around the start site.
+
+**Decision (Nicholas, 2026-11-27):** log region pooling as a deviation. The crop shift stays at +/-20 letters. The gate is judged on the region-pooling CNN
+as the mean over seeds, with the ensemble of the seeds' predictions reported as a labelled extra (A58). Candidate configurations, the stop rule and the
+improvement budget are in A58.
+
+**Why this is a deviation:** the architecture was changed after the position-blind CNN failed the gate, and the idea of position came from a result that
+included test numbers (A57, selection risk). Region pooling is standard coarse-position CNN design, not a new method.
+
+**Effect on the claims:** a pass shows that a region-aware CNN separates real promoters from Recipe D, not that a position-blind one does. The final number
+comes from one frozen configuration run through 5-fold cross-validation. The original test pairs sit inside the folds, so that estimate is not fully clean (A58).
+
+**Status:** accepted by Nicholas on 2026-11-27. Supervisor review: not recorded here.
+
+**Date:** 2026-11-27 (`docs/autonomous_decisions.md` A55 to A58, `docs/open_decisions.md` D19).
