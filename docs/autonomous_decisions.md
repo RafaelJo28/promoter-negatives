@@ -959,3 +959,45 @@ Two non-negative levers also read:
 - **Disclosure:** this is a post-hoc change, recorded in `docs/deviations.md` entry 12. The paper states the original gate, the miss and the revised gate (see the entry).
 - **Still open weaknesses to state:** region pooling was chosen after test numbers were read (A57), the original test pairs sit inside the CV folds, and the shift value +/-20 has no rationale.
 - **Next:** Hadad arms, four-negative signal maps and cross-recipe scoring on the A59 configuration, with the explanation analysis on models passing 0.75.
+
+### A68. Plan for the Hadad arms (the "original" row of the 2x2), written before anything runs (D20, 2026-11-28)
+**Purpose:** the study compares enhanced negatives (Recipe C shuffled, Recipe D natural matched) with the published ones (Hadad 2026). Only the enhanced side exists. The arms train the
+same CNN on Hadad-style negatives for the same promoters, so the two rows can be compared under one training method.
+
+| | Shuffled | Natural genome window |
+|---|---|---|
+| Original (Hadad 2026) | **HS**: 8 of 25 chunks of 24 letters shuffled, about 68% kept | **HF**: random fragment, same chromosome, at least 600 letters from any positive or earlier negative |
+| Enhanced (this study) | **C**: block shuffle keeping letter-pair counts | **D**: matched on 96 composition values (done, A59: 0.7927) |
+
+**Fixed for every arm:** the same 9,174 promoters (the pairs in `train_arrays_D.npz`), the same group-aware folds (fold seed 0), the A59 configuration unchanged (`wide_12`, centre crop,
+3 seeds, no shift averaging, no extra negatives, no ensemble in the headline). Nothing is tuned. The architecture was chosen on Recipe D (A57), so D may carry a small selection
+advantage and C, HS and HF carry none. One sentence in the paper.
+
+**Steps (each needs its result before the next):**
+0. **Read Hadad's own negatives to learn the exact rule.** Download the four test files (Zenodo 10.5281/zenodo.18188117, CC-BY-4.0, 377 MB record) into `data/raw/hadad/`. Pair each
+   shuffled negative with its promoter and report: chunk size and count, whether letters are shuffled inside a chunk or chunks are swapped, what happens to the 601st letter, and the shared share
+   of letters. The rule is then written to match what their data shows, not my reading of the paper. New file `scripts/analysis_hadad_shuffle_rule.py`.
+1. **Build HS and HF.** New `recipes/hadad_negatives.py` (partial shuffle, fragment choice) and `scripts/make_hadad_negatives.py`, with tests. Output `data/processed/recipe_hadad_shuffle_v1.csv`
+   and `recipe_hadad_fragment_v1.csv` (columns neg_id, source_promoter, split, seq), each negative inheriting its promoter's split. HF excludes all 29,597 EPDnew TSS as Hadad did and nothing
+   else (not GENCODE), so it keeps the original's weakness. Checks: letter counts equal to the source for HS, about 68% unchanged positions, no N, distance rule held for every fragment.
+2. **Describe them.** `scripts/check_matching.py` on HS and HF (expected to be graded Rejected for HF), reporting GC-only AUROC and the CpG gap, plus the share of HF fragments within
+   1,300 letters of a known TSS and overlapping ENCODE cCREs (existing functions in `scripts/analysis_ccre_overlap.py`).
+3. **Arrays.** `scripts/dump_training_arrays.py` for HS and HF (existing script), `positive_name` checked equal to `train_arrays_D.npz`, so the folds are identical.
+4. **Cross-validation.** `scripts/cv_position_cnn.py --arrays ... --name C | HS | HF`, the A59 command. C uses the existing `data/processed/v2/train_arrays_C.npz`. Each arm is about 15 runs
+   and up to about 80 minutes if it trains as long as D (easier tasks may stop sooner), so up to about 4 hours for three arms, one at a time, under `caffeinate`.
+5. **Signal maps.** `scripts/analysis_signal_map.py` for HS and HF (C and D already exist).
+6. Log the result as A69, whatever it says.
+
+**Predictions, written before running (mean over seeds, 5-fold):**
+- **HF 0.94 to 0.99.** Their own test files give GC alone 0.79 to 0.88, and CpG pairs differ by 36 against 6 per window.
+- **C 0.94 to 0.97** (the full-size CNN gave 0.95 to 0.96 in A51).
+- **HS 0.80 to 0.93, low confidence.** Only about a third of each window is disturbed, so it should be harder than C, but the CpG surplus in their shuffles (39.9 against 34.5) is a shortcut.
+- **Order: HF and C above HS, HS above D (0.7927).** The weakest part is HS against D. If HS lands below D, partial shuffling is a harder task than matched natural windows, and that is a finding.
+- **Signal maps:** HF is broad along the window and not concentrated at the start site, D is concentrated near it (A57). HS and C sit in between. Low confidence.
+
+**Reading rule:** two arms count as different only when their means differ by more than 0.02 (about two fold SDs, A59). Smaller gaps are not interpreted.
+
+**Not in this step:** any change to the CNN, ISM, MoDISco, Tomtom, or the explanation analysis. Arms below 0.75 would not enter it (deviation 12). Shuffled against natural and
+original against enhanced are confounded with matching in each row, which is the design of the 2x2 and is stated as such.
+
+**Assumptions to confirm in step 0:** the 601st letter (25 x 24 = 600), whether chunks are shuffled internally or swapped, the strand of HF fragments, and which chunks are chosen.
