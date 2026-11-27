@@ -1,8 +1,9 @@
 """5-fold cross-validation of the frozen shallow region-pooling CNN on all Recipe D pairs (docs/autonomous_decisions.md A58 and A59).
 
-Usage (Phase 2 venv): python scripts/cv_position_cnn.py --arrays data/processed/v2/train_arrays_D.npz --name D [--variant wide_12] [--seeds 3]
+Usage (Phase 2 venv): python scripts/cv_position_cnn.py --arrays data/processed/v2/train_arrays_D.npz --name D [--variant wide_12] [--seeds 3] [--shift-average]
 Reads:  an arrays npz from scripts/dump_training_arrays.py and splits/human_split_v1.csv (for group_id)
-Writes: data/processed/v2/cv_position_cnn_<name>.json (rewritten after every fold) and prints one line per run and a summary
+Writes: data/processed/v2/cv_position_cnn_<name>.json, or cv_position_cnn_<name>_shift_averaged.json with --shift-average (rewritten after every fold),
+        and prints one line per run and a summary
 
 Whole group_id groups (identical or overlapping promoter windows, see scripts/build_split.py) stay in one fold, and TATA groups are
 spread evenly over the folds. Inside each fold, a share of the training groups is held out as validation for early stopping, and the
@@ -25,7 +26,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from analysis_position_cnn import LEARNING_RATE, MAX_EPOCHS, PATIENCE, VARIANTS, WEIGHT_DECAY, build_model  # noqa: E402
-from explain.tiny_cnn import auroc, predict_logits, train_epoch  # noqa: E402
+from explain.tiny_cnn import auroc, predict_logits, predict_probabilities_shift_averaged, train_epoch  # noqa: E402
 
 TORCH_THREADS = 5
 
@@ -106,13 +107,19 @@ def train_with_early_stopping(variant, seed, train, validation):
     return model, best_epoch, best_score
 
 
-def ensemble_auroc(labels, logits_per_seed):
+def predict_test_probabilities(model, windows, shift_average):
+    """Predicted promoter probability per window: centred crop only, or the average over every training crop shift (docs/autonomous_decisions.md A60)."""
+    if shift_average:
+        return predict_probabilities_shift_averaged(model, windows)
+    return 1 / (1 + np.exp(-predict_logits(model, windows)))
+
+
+def ensemble_auroc(labels, probabilities_per_seed):
     """AUROC of the average of the seeds' predicted probabilities."""
-    probabilities = [1 / (1 + np.exp(-logits)) for logits in logits_per_seed]
-    return float(roc_auc_score(labels, np.mean(probabilities, axis=0)))
+    return float(roc_auc_score(labels, np.mean(probabilities_per_seed, axis=0)))
 
 
-def run_fold(fold, pairs, fold_of_pair, variant, seeds, validation_fraction, validation_seed):
+def run_fold(fold, pairs, fold_of_pair, variant, seeds, validation_fraction, validation_seed, shift_average=False):
     test_indices = np.flatnonzero(fold_of_pair == fold)
     train_pool = np.flatnonzero(fold_of_pair != fold)
     train_indices, validation_indices = split_off_validation(train_pool, pairs.group_ids, validation_fraction, validation_seed)
@@ -120,18 +127,18 @@ def run_fold(fold, pairs, fold_of_pair, variant, seeds, validation_fraction, val
     validation = stack_pairs(pairs, validation_indices)
     test = stack_pairs(pairs, test_indices)
     runs = []
-    test_logits_per_seed = []
+    test_probabilities_per_seed = []
     for seed in seeds:
         started = time.time()
         model, best_epoch, validation_auroc = train_with_early_stopping(variant, seed, train, validation)
-        test_logits = predict_logits(model, test[0])
-        test_logits_per_seed.append(test_logits)
-        run = {"seed": seed, "best_epoch": best_epoch, "val_auroc": validation_auroc, "test_auroc": float(roc_auc_score(test[1], test_logits))}
+        test_probabilities = predict_test_probabilities(model, test[0], shift_average)
+        test_probabilities_per_seed.append(test_probabilities)
+        run = {"seed": seed, "best_epoch": best_epoch, "val_auroc": validation_auroc, "test_auroc": float(roc_auc_score(test[1], test_probabilities))}
         runs.append(run)
         print(f"fold {fold} seed {seed}: epochs {best_epoch}, val {validation_auroc:.3f}, test {run['test_auroc']:.3f} ({time.time() - started:.0f}s)", flush=True)
     return {"fold": fold, "n_train": len(train_indices), "n_validation": len(validation_indices), "n_test": len(test_indices), "runs": runs,
             "seed_mean_test_auroc": float(np.mean([run["test_auroc"] for run in runs])),
-            "ensemble_test_auroc": ensemble_auroc(test[1], test_logits_per_seed)}
+            "ensemble_test_auroc": ensemble_auroc(test[1], test_probabilities_per_seed)}
 
 
 def summarize_folds(fold_results):
@@ -154,17 +161,20 @@ def main():
     parser.add_argument("--seeds", type=int, default=3)
     parser.add_argument("--validation-fraction", type=float, default=0.1)
     parser.add_argument("--fold-seed", type=int, default=0)
+    parser.add_argument("--shift-average", action="store_true", help="score each test window as the average over all training crop shifts")
     args = parser.parse_args()
 
     torch.set_num_threads(TORCH_THREADS)
     pairs = load_pairs(ROOT / args.arrays, ROOT / args.splits)
     fold_of_pair = assign_folds(pairs.group_ids, pairs.is_tata, args.folds, args.fold_seed)
-    output_path = ROOT / "data" / "processed" / "v2" / f"cv_position_cnn_{args.name}.json"
+    output_suffix = "_shift_averaged" if args.shift_average else ""
+    output_path = ROOT / "data" / "processed" / "v2" / f"cv_position_cnn_{args.name}{output_suffix}.json"
     config = {"variant": args.variant, "folds": args.folds, "seeds": args.seeds, "validation_fraction": args.validation_fraction,
-              "fold_seed": args.fold_seed, "n_pairs": len(fold_of_pair)}
+              "fold_seed": args.fold_seed, "n_pairs": len(fold_of_pair), "shift_average": args.shift_average}
     fold_results = []
     for fold in range(args.folds):
-        fold_results.append(run_fold(fold, pairs, fold_of_pair, args.variant, range(args.seeds), args.validation_fraction, args.fold_seed))
+        fold_results.append(run_fold(fold, pairs, fold_of_pair, args.variant, range(args.seeds), args.validation_fraction, args.fold_seed,
+                                     shift_average=args.shift_average))
         summary = summarize_folds(fold_results)
         output_path.write_text(json.dumps({"config": config, "folds": fold_results, "summary": summary}, indent=2))
     print(f"\nRecipe {args.name}, {args.variant}, {args.folds}-fold cross-validation, {args.seeds} seeds per fold")

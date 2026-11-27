@@ -3,6 +3,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
@@ -62,9 +63,20 @@ def test_stack_pairs_puts_positives_first_then_negatives():
 
 def test_ensemble_of_one_seed_equals_that_seeds_auroc_and_perfect_seeds_stay_perfect():
     labels = np.array([0, 0, 1, 1])
-    logits = np.array([-2.0, -1.0, 1.0, 2.0])
-    assert cv.ensemble_auroc(labels, [logits]) == 1.0
-    assert cv.ensemble_auroc(labels, [logits, logits * 3]) == 1.0
+    probabilities = np.array([0.1, 0.2, 0.7, 0.9])
+    assert cv.ensemble_auroc(labels, [probabilities]) == 1.0
+    assert cv.ensemble_auroc(labels, [probabilities, probabilities ** 2]) == 1.0
+
+
+def test_centred_test_probabilities_are_the_sigmoid_of_the_centred_logits_and_shift_averaging_differs():
+    torch.manual_seed(0)
+    model = cv.build_model("shallow", "base_1")
+    windows = np.random.default_rng(0).integers(0, 4, size=(5, 601), dtype=np.uint8)
+    centred = cv.predict_test_probabilities(model, windows, shift_average=False)
+    assert np.allclose(centred, 1 / (1 + np.exp(-cv.predict_logits(model, windows))), atol=1e-6)
+    averaged = cv.predict_test_probabilities(model, windows, shift_average=True)
+    assert averaged.shape == centred.shape
+    assert not np.allclose(averaged, centred, atol=1e-6)
 
 
 def test_look_up_group_ids_fails_loudly_for_a_promoter_missing_from_the_split_file(tmp_path):
@@ -83,8 +95,9 @@ def test_run_fold_splits_every_pair_into_train_validation_or_test(monkeypatch):
                      negatives=rng.integers(0, 4, size=(n_pairs, 601), dtype=np.uint8),
                      group_ids=np.arange(n_pairs), is_tata=np.zeros(n_pairs, dtype=bool))
     fold_of_pair = cv.assign_folds(pairs.group_ids, pairs.is_tata, n_folds=3, seed=0)
-    result = cv.run_fold(1, pairs, fold_of_pair, "base_1", range(2), validation_fraction=0.2, validation_seed=0)
-    assert result["n_train"] + result["n_validation"] + result["n_test"] == n_pairs
-    assert result["n_test"] == int((fold_of_pair == 1).sum())
-    assert len(result["runs"]) == 2
-    assert 0.0 <= result["ensemble_test_auroc"] <= 1.0
+    for shift_average in (False, True):
+        result = cv.run_fold(1, pairs, fold_of_pair, "base_1", range(2), validation_fraction=0.2, validation_seed=0, shift_average=shift_average)
+        assert result["n_train"] + result["n_validation"] + result["n_test"] == n_pairs
+        assert result["n_test"] == int((fold_of_pair == 1).sum())
+        assert len(result["runs"]) == 2
+        assert 0.0 <= result["ensemble_test_auroc"] <= 1.0
