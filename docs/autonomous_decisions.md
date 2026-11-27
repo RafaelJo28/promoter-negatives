@@ -694,3 +694,18 @@ All items below were decided by Nicholas in conversation on 2026-11-27 and are r
   A56 has CPU timings, but they are inflated where the laptop slept.
 - **Not decided:** if the gate still fails after the budget, one pivot was discussed: keep the 0.80 bar, make the 2x2 (Hadad original vs enhanced, shuffled vs natural) plus
   signal maps the main result, and run the explanation stage on the models that pass. Nicholas must decide whether that counts, because "inconclusive as the plan" is ruled out.
+
+### A59. Baseline 5-fold cross-validation of the frozen configuration: design and prediction, written before it runs (D19, 2026-11-27)
+Script `scripts/cv_position_cnn.py`, tests `tests/test_cv_position_cnn.py`. Result file `data/processed/v2/cv_position_cnn_D.json` (git-ignored).
+- **Frozen configuration:** `wide_12` of `scripts/analysis_position_cnn.py` (256 channels, kernel 7, 12 regions), training crops shifted by up to 20 letters, AdamW (learning rate 2e-3,
+  weight decay 1e-2), early stopping on validation AUROC (patience 4, at most 40 epochs). Chosen because it had the best validation AUROC in A56. Nothing is changed before this run.
+- **Folds:** 5 folds over all 9,174 Recipe D pairs. Whole `group_id` groups from `splits/human_split_v1.csv` stay in one fold, TATA groups are dealt separately so each fold has both.
+  Dry check on the real pairs: 1,834 to 1,836 pairs per fold, 315 to 330 TATA promoters per fold, no group in two folds. All 9,174 pairs map to a `group_id`.
+- **Validation and test:** inside each fold, 10% of the training groups (whole groups) are the validation set for early stopping. The held-out fold is the test. Fold 0 has 6,603 training,
+  735 validation and 1,836 test pairs.
+- **Seeds:** 3 per fold (0, 1, 2). Seed spread in A56 was about 0.003 against a gap of about 0.013, so 3 is enough.
+- **Reported:** the per-fold seed mean, the mean over folds with its spread across folds (this is the gate number, Option A in A58), the ensemble (average of the seeds' predicted
+  probabilities) as a labelled extra, and every run. Whatever it says is reported.
+- **Prediction, written before running:** mean test AUROC over folds between 0.78 and 0.79, below 0.80. Time: about 5 minutes per run, about 75 minutes in total (estimate from A56 logs).
+- **Caveat to state with the result:** the original test pairs sit inside the folds, so the estimate is not fully clean. Region pooling was chosen after reading test numbers (A57, selection
+  risk), so this cross-validation reduces that risk and does not remove it.
