@@ -224,7 +224,7 @@ improvement budget are in A58.
 included test numbers (A57, selection risk). Region pooling is standard coarse-position CNN design, not a new method.
 
 **Effect on the claims:** a pass shows that a region-aware CNN separates real promoters from Recipe D, not that a position-blind one does. The final number
-comes from one frozen configuration run through 5-fold cross-validation. The original test pairs sit inside the folds, so that estimate is not fully clean (A58).
+comes from one frozen configuration run through 5-fold cross-validation. Possible weakness: the +/-20 letter shift has no recorded rationale (A58). The original test pairs sit inside the folds, so that estimate is not fully clean (A58).
 
 **Status:** accepted by Nicholas on 2026-11-27. Supervisor review: not recorded here.
 

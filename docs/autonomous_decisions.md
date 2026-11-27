@@ -670,8 +670,12 @@ All items below were decided by Nicholas in conversation on 2026-11-27 and are r
   That text says "a run" and does not say how seeds combine in the pilot. **Interpretation chosen (Option A):** the pilot gate is judged on the mean over seeds, and the ensemble
   (average of the seeds' predictions) is reported as a labelled extra. The main-stage rule stays per run, as written. Supervisors should see this as an interpretation.
   Seed spread in the A57 controls is 0.001 to 0.015, so seed averaging does not close the current gap of about 0.013.
-- **Shift:** the gate is judged on the shifted-crop region-pooling CNN (proposal Ch. V D, +/-20 letters). A no-shift CNN is not run, because it would likely clear 0.80 by the same
-  start-site shortcut as the 16-number model. The size of the shift (versus about 3 in Basenji and Enformer) has no rationale or reference yet.
+- **Shift:** the gate is judged on the shifted-crop region-pooling CNN (proposal Ch. V D, +/-20 letters). A no-shift CNN is not run, because it could clear 0.80 by the same
+  start-site shortcut as the 16-number model (not tested). **Possible weakness:** the size of the shift has no rationale. It was set in the proposal and no reason was
+  recorded (Nicholas confirmed there was none). Published models from 2021 onward use shifts from about 3 to 1,024 letters with no common rule, so shift size is
+  treated as a tunable hyperparameter, kept at +/-20 and not tested. These recent sources were read only as search summaries and need checking before they are cited:
+  EvoAug (Genome Biology, 2023) and the 2022 epigenomic-profile model comparison (PMC10270674). A reader can fairly ask why 20 and not another value.
+  A sensitivity test (shifts 0, 5, 10, 20 and 40 on validation, all reported, none used to pick) was offered and not chosen.
 - **Stop rule:** freeze one configuration (wide_12 was best on validation), run 5-fold cross-validation over all 9,174 pairs, report whatever it says. The original test pairs sit
   inside the folds, so the estimate is not fully clean. The report says so. The spread among the five working variants (0.009) bounds the effect. The folds should reuse the
   `group_id` of `scripts/build_split.py` so related promoters stay together. Not yet checked that the 9,174 v2 pairs map to it.
@@ -682,7 +686,7 @@ All items below were decided by Nicholas in conversation on 2026-11-27 and are r
   3. Averaging predictions over shifted crops at test time.
   4. Reserve slot, declared after seeing 1 to 3.
 
-  Sources (multi-layer genomic CNNs such as Basset and DeepSEA, common practice, Basenji and Enformer) are from memory and unverified.
+  No source is cited for these candidates yet. Any reference must be published 2021 or later, so older genomic-CNN papers are not used.
 - **Side check, not a budget slot:** frozen Nucleotide Transformer embeddings plus a linear model, CPU only, estimated 1 to 2 hours (unverified, 8 GB fit unknown). It tells whether 0.79
   is a data ceiling or a model limit. It cannot pass the gate because it is not a CNN.
 - **Compute:** the servers are no longer available for training. All training runs on Nicholas's Mac (Apple M2, 8 GB per the earlier session), on CPU. Plans that assumed the 3 RTX 5080
