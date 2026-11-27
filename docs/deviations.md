@@ -231,3 +231,27 @@ comes from one frozen configuration run through 5-fold cross-validation. Possibl
 **Status:** accepted by Nicholas on 2026-11-27. Supervisor review: not recorded here.
 
 **Date:** 2026-11-27 (`docs/autonomous_decisions.md` A55 to A58, `docs/open_decisions.md` D19).
+
+---
+
+## 12. Feasibility gate for Recipe D lowered from 0.80 to 0.75 AUROC, after the result was known
+
+**Proposal:** Ch. V and `decision_rules.md` section 3: Recipe D must reach test AUROC of at least 0.80 on a CNN, otherwise feasibility is reassessed and D runs below 0.80 do
+not enter the explanation analysis.
+
+**What happened:** the frozen configuration (region-pooled shallow CNN, `wide_12`) reached a 5-fold mean over seeds of 0.7927 (A59). Four improvement candidates (A60 to A63)
+and two literature searches (A64, A66) did not clear 0.80. The best variant, shift averaging, reached 0.7993 and is not used. A learning curve (A65) shows that more data would
+help, but the number of matchable genome windows caps the set within the matching rules.
+
+**Decision (Nicholas, 2026-11-27):** the gate becomes 0.75, and Recipe D is used as in A59: region-pooled `wide_12`, centre-crop scoring, one model per seed. Shift averaging,
+weight averaging, extra negatives, the deeper CNN and the ensemble are not part of the final method.
+
+**This is a post-hoc change.** 0.75 was chosen after seeing that D scored 0.79 and could not be pushed to 0.80. Against 0.75 the score of 0.7927 is 0.043 above, with a fold
+spread of 0.009. The paper reports the original gate of 0.80, that D missed it by 0.007, and the revised 0.75 labelled as set after the result.
+
+**Effect on the claims:** D is a usable but harder-to-learn negative class, not one that met its original feasibility bar. Models trained on D enter the explanation analysis
+under the revised gate. Readers can see both numbers and judge.
+
+**Status:** accepted by Nicholas on 2026-11-27. Supervisor review: not recorded here.
+
+**Date:** 2026-11-27 (`docs/autonomous_decisions.md` A58 to A67).

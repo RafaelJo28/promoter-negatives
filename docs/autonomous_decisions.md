@@ -951,3 +951,11 @@ Two non-negative levers also read:
 - **Pretrained DNA language models** (DNABERT-2, Nucleotide Transformer): the 2025 benchmarks found report MCC, or AUROC on frozen embeddings, not fine-tuned AUROC on matched promoter negatives. Not a negative-construction change, and the gate is stated for a CNN.
 
 **Result:** no replacement or extra lever is recommended. Decision still open: `pivot` or `exception`.
+
+### A67. Decision meeting: pivot to Recipe D as in A59, gate revised to 0.75 (Nicholas, 2026-11-27)
+- **Chosen:** neither `exception` (more improvement runs, judged not worth about 3 hours after four candidates) nor dropping D. Recipe D stays, with the A59 configuration only:
+  region-pooled `wide_12`, centre-crop scoring, mean over seeds. Shift averaging, weight averaging, extra negatives, the deeper CNN and the ensemble are not in the final method.
+- **Gate revised from 0.80 to 0.75**, because every accessible route to 0.80 has been tried (A60 to A66). A59 gives 0.7927 +/- 0.0087 across folds, 0.043 above 0.75.
+- **Disclosure:** this is a post-hoc change, recorded in `docs/deviations.md` entry 12. The paper states the original gate, the miss and the revised gate (see the entry).
+- **Still open weaknesses to state:** region pooling was chosen after test numbers were read (A57), the original test pairs sit inside the CV folds, and the shift value +/-20 has no rationale.
+- **Next:** Hadad arms, four-negative signal maps and cross-recipe scoring on the A59 configuration, with the explanation analysis on models passing 0.75.
