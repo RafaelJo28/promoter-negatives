@@ -28,3 +28,10 @@ If any of them looks wrong, say so and I will redo that part. The plan is A68 in
 ## Step 4: cross-validation
 12. **Order C, HS, HF, one after another**, the A59 command unchanged (`wide_12`, 5 folds, 3 seeds, no shift averaging), under `caffeinate`. Logs are in the session scratchpad, results in `data/processed/v2/cv_position_cnn_<name>.json`.
 13. **No ensemble in the headline**: the mean over seeds is reported as in A59. The ensemble is saved in the JSON.
+
+## Step 5 and results
+14. **Signal maps run with the script's defaults** (20-letter stretches, every 10 letters, 1-letter and 3-letter counts), the same as for C and D, so the four maps are comparable.
+15. **Summary script `scripts/summarize_signal_maps.py` uses the test AUROC column (`test_k3`)**, the one the existing script prints. The validation column is in the JSON if you prefer it. The "within 50" and "beyond 150" cut-offs are my choice.
+16. **Reading rule from A68 kept as written**: gaps over 0.02 only. By it HS against HF (0.018) is not interpreted, although HS is above HF in all five folds. I did not move the rule after seeing the numbers.
+17. **Predictions scored as written**: HF missed low, order partly wrong, HS signal map flatter than predicted. The reason offered for the HF miss is marked untested.
+18. **Not done**: no shift averaging or other extras on any arm, no explanation analysis, no change to existing scripts. Nothing pushed.

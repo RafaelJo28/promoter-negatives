@@ -1001,3 +1001,37 @@ advantage and C, HS and HF carry none. One sentence in the paper.
 original against enhanced are confounded with matching in each row, which is the design of the 2x2 and is stated as such.
 
 **Assumptions to confirm in step 0:** the 601st letter (25 x 24 = 600), whether chunks are shuffled internally or swapped, the strand of HF fragments, and which chunks are chosen.
+
+### A69. Result of the Hadad arms (A68), 5-fold cross-validation with the A59 configuration, run 2026-11-28
+Same 9,174 promoters, same folds, `wide_12`, 3 seeds per fold, centre crop, mean over seeds. Files: `data/processed/v2/cv_position_cnn_{C,HS,HF}.json` (D from A59), `signal_map_{D,C,HS,HF}.json`, `signal_map_summary.json`.
+
+| | Shuffled | Natural window |
+|---|---|---|
+| **Original (Hadad)** | **HS 0.923** +/- 0.003 (ensemble 0.926) | **HF 0.905** +/- 0.002 (ensemble 0.909) |
+| **Enhanced (this study)** | **C 0.960** +/- 0.001 (ensemble 0.963) | **D 0.793** +/- 0.009 (ensemble 0.805) |
+
+(+/- is the SD across the five folds.) Every arm is above the revised 0.75 gate (deviation 12), so all four are eligible for the explanation analysis.
+
+**Against the predictions written in A68:**
+- C 0.94 to 0.97: hit (0.960).
+- HS 0.80 to 0.93: hit, near the top (0.923).
+- HF 0.94 to 0.99: **missed low** (0.905, 0.035 under the bottom of the range). Untested explanation, offered after the fact: in this low-GC population the fragments are not as GC-poor as in Hadad's own whole-genome files
+  (GC 0.412 against 0.479 for the promoters here, 0.415 against about 0.60 there), so GC separates them less.
+- Order "HF and C above HS": **wrong for HF**. HS is above HF by 0.018 and in all five folds. Under the A68 reading rule (more than 0.02) this gap is not interpreted. HS above D: right, by 0.130.
+- Signal maps: D concentrated at the start site, as predicted. HF is broad as predicted, and also has the highest peak at the start site. HS is **flatter than predicted**, not in between.
+
+| Signal map, test AUROC of 3-letter patterns per 20-letter stretch | Highest (at) | Within 50 of start | Beyond 150 | All |
+|---|---|---|---|---|
+| D | 0.696 (+10) | 0.601 | 0.507 | 0.531 |
+| C | 0.671 (-20) | 0.630 | 0.577 | 0.588 |
+| HS | 0.632 (-10) | 0.611 | 0.605 | 0.606 |
+| HF | 0.780 (+10) | 0.718 | 0.617 | 0.648 |
+
+**Reading (by the A68 rule, gaps over 0.02):** C is above HS (0.037), HS and HF are above D (0.130 and 0.112), C is above D (0.167). HS against HF is not interpreted.
+- D is the only arm where letter patterns away from the start site carry no information (0.507, chance). The other three show signal across the whole window (0.577 to 0.617), the pattern of a shuffle or composition artifact.
+  This is consistent with the claim that matching removes shortcuts. It does not show it, since the maps use local 3-letter counts only.
+- The easy arms have far smaller fold spread (0.001 to 0.003) than D (0.009), so D is also the least stable arm, which fits its lower learning ceiling (A65).
+
+**Limits:** one architecture chosen on D (A57), 3 seeds, 5 folds, the original test pairs sit inside the folds. The HS shuffle follows the stated 8-of-25 rule, which 75% of Hadad's published negatives follow (A68 step 0).
+HF excludes only EPDnew start sites as in the original, so 11.7% of its centres are within the known-start-site exclusion that Recipe D enforces.
+Decisions taken without asking are in `docs/overnight_decisions_2026-11-28.md`.
