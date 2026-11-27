@@ -10,9 +10,11 @@ spread evenly over the folds. Inside each fold, a share of the training groups i
 held-out fold is the test. The original test pairs sit inside the folds, so the estimate is not fully clean.
 """
 import argparse
+import copy
 import json
 import sys
 import time
+from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -88,19 +90,32 @@ def stack_pairs(pairs, indices):
     return sequences, labels
 
 
-def train_with_early_stopping(variant, seed, train, validation, architecture="shallow"):
-    """Returns the model at its best validation epoch, that epoch, and its validation AUROC."""
+def mean_of_states(states):
+    """Elementwise mean of several saved model states (the model has only float weights, no normalisation statistics)."""
+    return {name: torch.stack([state[name] for state in states]).mean(dim=0) for name in states[0]}
+
+
+def train_with_early_stopping(variant, seed, train, validation, architecture="shallow", average_last_epochs=1):
+    """Returns the model at its best validation epoch, that epoch, and its validation AUROC.
+
+    With average_last_epochs > 1, the model that is scored and kept is the mean of the weights saved at the ends of that many latest epochs
+    (docs/autonomous_decisions.md A62). Training continues from the raw weights. 1 scores the raw weights.
+    """
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
     model = build_model(architecture, variant)
+    scoring_model = copy.deepcopy(model)
+    recent_states = deque(maxlen=average_last_epochs)
     optimizer = torch.optim.AdamW(model.parameters(), lr=LEARNING_RATE, weight_decay=WEIGHT_DECAY)
     best_score, best_epoch, best_state = -1.0, 0, None
     for epoch in range(1, MAX_EPOCHS + 1):
         train_epoch(model, optimizer, train[0], train[1], rng)
-        score = auroc(model, *validation)
+        recent_states.append({name: tensor.clone() for name, tensor in model.state_dict().items()})
+        scoring_model.load_state_dict(mean_of_states(recent_states))
+        score = auroc(scoring_model, *validation)
         if score > best_score:
             best_score, best_epoch = score, epoch
-            best_state = {name: tensor.clone() for name, tensor in model.state_dict().items()}
+            best_state = {name: tensor.clone() for name, tensor in scoring_model.state_dict().items()}
         if epoch - best_epoch >= PATIENCE:
             break
     model.load_state_dict(best_state)

@@ -807,3 +807,18 @@ Chosen second by Nicholas. Budget used after this: 2 of 4.
 - **Prediction (0.775 to 0.795): missed by 0.003 on the low side.** The direction (no adoption) was right, and the model was slightly worse than I expected. No seed collapsed. Each run took 3.5 to 4 minutes.
 - Reading: a second detector layer with no pooling between layers did not help and cost about 0.02. This matches the earlier tiny-CNN result (depth has not helped on Recipe D).
 - **Budget used: 2 of 4.** Two candidates remain. They are not yet written and each needs a design with evidence behind it.
+
+### A62. Budget candidate 4 (reserve slot): average the model's weights over the last epochs, design and prediction written before any code (D19, 2026-11-27) [approved by Nicholas, 2026-11-27]
+Chosen by Nicholas from two options (the other was several negatives per training promoter, kept as the last slot). Budget used after this: 3 of 4. Slot 4 was declared after seeing candidates 1 to 3, as A58 allows.
+- **Why this lever (evidence in the repo):** averaging 3 seeds' predictions gained about 0.010 to 0.012 over the seed mean (A59, A60), and runs inside one fold differ by up to 0.015. A large part of the remaining gap is run-to-run variance.
+  Averaging weights gives one model, so it keeps the per-run score that the frozen wording "A run" needs. It adds no new information to the model.
+- **Design:** after every epoch, the model that is scored is the mean of the weights saved at the ends of the last 3 epochs (fewer in the first two epochs). Training itself is unchanged. Early stopping, patience 4, at most 40 epochs and the best-epoch rule use the
+  validation AUROC of the averaged weights on the centred crop. The final model is scored with shift averaging, as adopted in A60. `wide_12`, the optimiser and the crops are unchanged. The model has no normalisation layers, only convolutions, dropout and a linear layer,
+  so averaging weights needs no extra statistics. The window of 3 epochs is my choice, fixed here, with no grid and no source.
+- **Step a, selection on validation only:** original split, seeds 0, 1 and 2, validation AUROC averaged over 41 shifts. The baseline is the A60 step a result for the same seeds: 0.7904, 0.7989, 0.7902 (mean 0.7932). The test split is not scored.
+- **Adopt if** every seed beats its baseline and the mean gain is at least 0.005 (the rule used in A60).
+- **Step b, only if adopted:** the frozen 5-fold cross-validation of A59 and A60 with weight averaging and shift averaging on, 3 seeds per fold. The seed mean is the gate number (Option A), against 0.7993 for A60 and 0.80 for the gate. The ensemble is a labelled extra.
+- **Prediction, written before running:** validation gain of +0.002 to +0.006, about a third of the ensemble's gain, so adoption is roughly a 40% chance. If step b runs, seed-mean test AUROC of 0.801 to 0.806.
+- Code: `train_with_early_stopping(..., average_last_epochs)` in `scripts/cv_position_cnn.py` (window 1 gives exactly the earlier results, checked against the previous function), `scripts/analysis_weight_averaging.py`, `tests/test_weight_averaging.py`.
+- **Unverified background:** I have not read a source for weight averaging. Any citation must be published 2021 or later.
+- **If this fails:** budget used 3 of 4, and the last slot is several negatives per training promoter (the declared candidate 2). Its code exists for the tiny CNN only (`scripts/analysis_extra_negatives.py`), and the extra-pass files are on disk.
