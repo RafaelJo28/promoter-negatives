@@ -936,3 +936,18 @@ Chosen by Nicholas (`curve`). Decision support, not a budget candidate (like A53
   matching rules: p45 about 9,850 pairs (+7%), p50 about 10,490 (+14%, coverage 70.5%, at the floor), p60 about 11,540 (+26%, coverage 64.4%, below the Tier 2 floor of 70%), p70 about 12,240 (+33%, coverage 58.8%, below the floor). At 0.03 per doubling, +14% is about +0.006
   and +33% about +0.012, and the added promoters are GC-richer, so the claim would change too. Pairs-with-replacement matching (one genome window serving several promoters) would raise coverage, but it is a new method with no source read, and it is not proposed here.
 - **What it shows:** data size is the one lever with real size, and it is capped by the scarcity of matchable genome windows. It does not show that any way of getting more pairs exists within the matching rules.
+
+### A66. Second search for a different Recipe D method (two more routes read, nothing recommended)
+Asked by Nicholas: is there any other way to build the negative class, including non-genomic ones? Every way found falls into five families, none with a source that supports a gate-clearing, composition-matched replacement.
+- **Shuffle of the promoter** (Recipe C): easy, 0.95 to 0.96, and Tourne 2026 puts shuffled negatives at about 63% on an honest test. Partial shuffle (Hadad 2026, 8 of 25 chunks) keeps 68% of the promoter in the negative. No AUROC for a CNN is reported there, so it stays an arm of the 2x2, not a replacement.
+- **Natural genome window** (Recipe D, Tourne genomic and neighbor, Hadad random fragments, DeepTSS): D is already the composition-matched member. Tourne's genomic type scores about 86% but is described as having "some limited bias".
+- **Mined hard negatives** (ReFeaFi 2021, PromID 2018): move the task the wrong way, harder not easier.
+- **Synthetic from a letter model** (González 2025, GC-matched): 0.9885, the easy end again, and the authors warn of overfitting to synthetic data.
+- **Other-class sequences** (cell-line positives, coding sequence): different question, and they give up the composition match.
+
+Two non-negative levers also read:
+- **Mouse promoters as extra training data.** The only joint human and mouse gain I found is Kelley (bioRxiv 2019, Genome Research 2020), which is older than 2021 and about CAGE tracks. Enformer (Avsec 2021, Nat Methods 18, checked in the Europe PMC full text) trains on both species but reports no single-species comparison. Cochran 2022 (Genome Research 32:512) finds cross-species TF-binding performance worse than within-species, partly from species-specific repeats. No source tests a human promoter classifier. It would also need a mouse genome, a mouse Recipe D build and an ortholog leak check.
+- **Positive-unlabeled learning.** The sources found are 2008 to 2012 (none 2021 or later). SeqEnhDL 2021 uses random non-coding negatives instead.
+- **Pretrained DNA language models** (DNABERT-2, Nucleotide Transformer): the 2025 benchmarks found report MCC, or AUROC on frozen embeddings, not fine-tuned AUROC on matched promoter negatives. Not a negative-construction change, and the gate is stated for a CNN.
+
+**Result:** no replacement or extra lever is recommended. Decision still open: `pivot` or `exception`.
