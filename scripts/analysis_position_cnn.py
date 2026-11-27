@@ -22,7 +22,7 @@ import torch  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from explain.tiny_cnn import ShallowPositionalCNN, TinyPromoterCNN, auroc, train_epoch  # noqa: E402
+from explain.tiny_cnn import DeepPositionalCNN, ShallowPositionalCNN, TinyPromoterCNN, auroc, train_epoch  # noqa: E402
 
 LEARNING_RATE = 2e-3
 WEIGHT_DECAY = 1e-2
@@ -54,9 +54,17 @@ VARIANTS.update({
 })
 
 
+# Budget candidate 1 (docs/autonomous_decisions.md A61): one model, declared before it ran.
+DEEP_VARIANTS = {
+    "deep_12": {"channels_1": 64, "kernel_size_1": 7, "channels_2": 96, "kernel_size_2": 5, "position_bins": 12},
+}
+
+
 def build_model(architecture, key):
     if architecture == "shallow":
         return ShallowPositionalCNN(**VARIANTS[key])
+    if architecture == "deep":
+        return DeepPositionalCNN(**DEEP_VARIANTS[key])
     return TinyPromoterCNN(position_bins=key)
 
 

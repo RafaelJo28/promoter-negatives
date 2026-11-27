@@ -776,3 +776,20 @@ Code: `predict_probabilities_shift_averaged` in `explain/tiny_cnn.py`, `scripts/
 - Caveats stand: the original test pairs sit inside the folds, and region pooling was chosen after reading test numbers (A57).
 - **Budget used: 1 of 4.** Candidate 3 adopted and failed the gate by 0.0007. Next by Nicholas's direction: candidate 1 (deeper 2-conv position-aware CNN). Its design, validation rule and prediction are written
   before any code, and one run is timed before seed counts are fixed.
+
+### A61. Budget candidate 1: a deeper two-convolution position-aware CNN, design and prediction written before any code (D19, 2026-11-27) [approved by Nicholas, 2026-11-27]
+Chosen second by Nicholas. Budget used after this: 2 of 4.
+- **What the earlier evidence says (read before this design):**
+  - The existing 2-convolution position-aware CNN (`TinyPromoterCNN`, A55) reached 0.686 (6 regions) and 0.646 (12 regions), far below the 1-convolution `ShallowPositionalCNN` (0.779 to 0.788).
+  - A hidden layer on the shallow model collapsed in training (`hidden_12`, A56, runs stopped at epoch 1 or 2).
+  - Wider, multi-width and finer-region variants gained at most 0.004 (A56).
+  - The linear model on counted 4-letter patterns reaches 0.788. So depth has not helped so far, and the extra layers have so far hurt.
+- **Design (one model, no grid):** `DeepPositionalCNN` in `explain/tiny_cnn.py`. Convolution 1 (4 to 64 channels, width 7), ReLU, convolution 2 (64 to 96 channels, width 5), ReLU, then the same region pooling as `wide_12`
+  (maximum and mean inside each of 12 regions), dropout 0.3, linear layer. No pooling between the convolutions, so every position keeps its place and the detectors of layer 2 see a 11-letter span.
+  Training recipe, crops, early stopping and shift averaging at test time are unchanged (A60 adopted the averaging).
+- **Why this shape:** it keeps what worked (region pooling directly on detectors, linear head, no hidden layer) and adds only a second detector layer below it. It avoids the two shapes that failed (early pooling by 4, and a hidden layer after pooling).
+- **Step a, selection on validation only:** original split, seeds 0, 1 and 2, validation AUROC averaged over 41 shifts, compared with `wide_12` under the same scoring (0.7932, A60). The test split is not scored in step a.
+- **Adopt if** the mean validation AUROC is at least 0.8032 (the baseline plus 0.01, the margin used for model variants in A56). A seed that collapses (stops at epoch 3 or earlier) is reported as it is and not rerun.
+- **Step b, only if adopted:** the frozen 5-fold cross-validation, 3 seeds per fold, shift-averaged. That number is the gate number. One run is timed first. If it takes more than 15 minutes, seeds per fold are cut to 2 and that is logged before running.
+- **Prediction, written before running:** mean validation AUROC of 0.775 to 0.795, so no adoption. Chance of reaching 0.8032: about 15%. If adopted and step b runs: seed-mean test AUROC of 0.800 to 0.810.
+- **If this fails:** budget used 2 of 4. Candidates 3 and 4 are not yet written and need new designs with evidence behind them.

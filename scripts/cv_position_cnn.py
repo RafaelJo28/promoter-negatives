@@ -88,11 +88,11 @@ def stack_pairs(pairs, indices):
     return sequences, labels
 
 
-def train_with_early_stopping(variant, seed, train, validation):
+def train_with_early_stopping(variant, seed, train, validation, architecture="shallow"):
     """Returns the model at its best validation epoch, that epoch, and its validation AUROC."""
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
-    model = build_model("shallow", variant)
+    model = build_model(architecture, variant)
     optimizer = torch.optim.AdamW(model.parameters(), lr=LEARNING_RATE, weight_decay=WEIGHT_DECAY)
     best_score, best_epoch, best_state = -1.0, 0, None
     for epoch in range(1, MAX_EPOCHS + 1):

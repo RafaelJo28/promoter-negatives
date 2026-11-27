@@ -84,6 +84,28 @@ class ShallowPositionalCNN(nn.Module):
         return self.head(self.dropout(torch.cat(pooled, dim=1)))
 
 
+class DeepPositionalCNN(nn.Module):
+    """Two stacked detector layers with no pooling between them, then the region pooling and linear layer of ShallowPositionalCNN.
+
+    Every position keeps its place until the pooling, so the second layer's detectors combine neighbouring first-layer patterns
+    (a span of kernel_size_1 + kernel_size_2 - 1 letters) without losing where along the window they occur.
+    """
+
+    def __init__(self, channels_1=64, kernel_size_1=7, channels_2=96, kernel_size_2=5, position_bins=12, dropout=0.3):
+        super().__init__()
+        self.conv1 = MatmulConv1d(4, channels_1, kernel_size_1)
+        self.conv2 = MatmulConv1d(channels_1, channels_2, kernel_size_2)
+        self.position_bins = position_bins
+        self.dropout = nn.Dropout(dropout)
+        self.head = nn.Linear(2 * channels_2 * position_bins, 1)
+
+    def forward(self, x):
+        h = torch.relu(self.conv2(torch.relu(self.conv1(x))))
+        pooled = torch.cat([nn.functional.adaptive_max_pool1d(h, self.position_bins).flatten(1),
+                            nn.functional.adaptive_avg_pool1d(h, self.position_bins).flatten(1)], dim=1)
+        return self.head(self.dropout(pooled))
+
+
 def one_hot(base_indices):
     """(n, length) uint8 base indices -> (n, 4, length) float32."""
     tensor = torch.from_numpy(np.ascontiguousarray(base_indices)).long()
