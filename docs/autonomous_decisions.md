@@ -742,3 +742,17 @@ Code: `predict_probabilities_shift_averaged` in `explain/tiny_cnn.py`, `scripts/
 - **Step b, only if adopted:** rerun the frozen 5-fold cross-validation of A59 with averaging on. That number is the gate number. A switch for it is added to `scripts/cv_position_cnn.py` only then.
 - **Prediction, written before running:** validation gain of +0.002 to +0.008 (so adoption is roughly a coin flip). If step b runs, seed-mean test AUROC of 0.795 to 0.800.
 - **Unverified background:** Enformer and DeepSEA average over shifted or reversed inputs. I have not read either paper.
+
+**Step a result (`data/processed/v2/shift_averaging_selection_D.json`, validation only, test not scored):**
+
+| Seed | Validation AUROC, centred | Validation AUROC, average over 41 shifts | Gain |
+|---|---|---|---|
+| 0 | 0.7853 | 0.7904 | +0.0051 |
+| 1 | 0.7906 | 0.7989 | +0.0083 |
+| 2 | 0.7813 | 0.7902 | +0.0089 |
+| **Mean** | 0.7857 | 0.7932 | **+0.0075** |
+
+- **Adoption rule met:** every seed gains and the mean gain (+0.0075) is above 0.005. Adopted.
+- **Prediction (+0.002 to +0.008): held**, at the top of the range.
+- The centred scores match the A56 `wide_12` validation scores for the same seeds (0.785, 0.791, 0.781), so the retraining reproduces the earlier runs.
+- Next: step b, the frozen 5-fold cross-validation with averaging on (the gate number). The switch in `scripts/cv_position_cnn.py` is added for it.
