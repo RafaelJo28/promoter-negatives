@@ -143,7 +143,7 @@ The Recipe D code asserts both counts so they cannot be confused silently.
 ## D10 to D14. Agreed in conversation on 2026-11-22, written down here on 2026-11-23
 
 Source: the session handoff. D15 and D16 were also agreed that day, but their content is not in the handoff
-and is not recorded anywhere. Nicholas to restate them.
+and is not recorded anywhere. Update 2026-11-28: Nicholas does not remember them, so they stay unrecorded.
 
 - **D10.** Recipe C stays a two-letter shuffle. A three-letter variant is generated once as a side
   measurement (four-letter AUROC, surviving motifs), with no CNN training.
@@ -172,7 +172,10 @@ Still open:
 
 ---
 
-## D18. The held-out ISM set under Recipe D v2 — OPEN
+## D18. The held-out ISM set under Recipe D v2 — DECIDED 2026-11-28: all 1,792 test promoters
+
+**Decision (Nicholas, 2026-11-28):** option 1, all 1,792 test promoters. `configs/config.yaml` still says 2000. It changes when code work resumes.
+With 10 independent runs per recipe on the one fixed split (D21), the 1,792 test promoters are one common set for every run.
 
 The proposal and `configs/config.yaml` (`explain.ism_num_test_promoters: 2000`) ask for ISM on the same 2,000 held-out promoters
 in every run. Under Recipe D v2 the test split holds 1,792 promoters (320 of them TATA), and validation holds 1,483.
@@ -188,7 +191,9 @@ Needs Nicholas and Jovanney, because the importance-map correlation (Jovanney's 
 
 ---
 
-## D19. Recipe D under the 0.80 learning gate — OPEN
+## D19. Recipe D under the 0.80 learning gate — SUPERSEDED by A67 and deviation 12 (2026-11-27)
+
+**Outcome:** option 5 below happened: the gate was lowered to 0.75 after the result was known. The record is deviation 12. The text below is the history.
 
 Recipe D v2 is built and passes the looser matching test (Tier 2) for 31% of promoters. It is **not accepted** for the study yet,
 because feasibility check 2 requires models to reach test AUROC 0.80 on their own recipe, and the CPU previews gave 0.63 (small CNN) and
@@ -251,7 +256,10 @@ seven regions 0.773. The CNN's gain comes from regions in general and not from t
 
 ---
 
-## D20. Hadad's negatives as a baseline (suggested by the lecturer) — OPEN
+## D20. Hadad's negatives as a baseline (suggested by the lecturer) — DECIDED 2026-11-28: all four arms kept
+
+**Decision (Nicholas, 2026-11-28):** keep all four arms (C, D, HS, HF), as built in A68 and scored in A69. This is the largest of the four interpretations below. It is recorded as deviation 13,
+because the proposal says Hadad's recipes are not retrained. The text below is the history.
 
 **Facts checked on 2026-11-23.** The Hadad et al. Zenodo record (DOI 10.5281/zenodo.18188117, CC-BY-4.0, 377 MB) names two negative constructions:
 "positive-promoter-shuffled" (shuffling the positive promoters while preserving nucleotide composition; file suffix `substitution`) and
@@ -317,6 +325,43 @@ criterion, and what we report if it fails. Adding them is a change from the plan
 
 **Fallback if Recipe D stays under 0.80:** compare Recipe C with Hadad's random fragments and state plainly that the comparison is not composition
 matched. It changes the research question and needs the lecturer's agreement.
+
+---
+
+## D21. Decisions from Nicholas's review of 2026-11-28
+
+Source: his comments on `docs/project_review_2026-11-28_short.md` and his instructions that day.
+
+- **Pilots that predict a failure (A20):** run them anyway when he is not there to supervise.
+- **Paper style:** keep method details short, no over-explaining. This covers how misses on matching tests are described. The Hadad arms get one or two sentences ("we replicated Hadad's constructions").
+- **Sliding-window candidate pool (deviation 6):** accepted. Open: whether it is a known method in past papers. No source for it is in the files. It needs a 2021-or-later source before the paper says so.
+- **What improved D (A60, A63):** the only change counted for D is region pooling (deviation 11).
+- **Reading rule of 0.02 between arms (A68):** Nicholas accepts it only if it comes from the proposal. It does not (checked 2026-11-28: the only 0.02 values in the proposal belong to the matching and equivalence-margin text, not to comparing arms). It is our own rule from A68. **Open:** keep it as a labelled own rule, or drop it.
+- **Hadad arms:** no fixes. The goal is to recreate them as published (deviation 13).
+- **Statistics:** follow the proposal, which says 10 CNNs per recipe with independent random seeds and the same training settings. Five folds times three seeds is not the statistical design.
+  It was used for the learning gate only. Consequence: new training runs will be needed later, for every arm that enters the statistics. None are run now.
+- **D18:** all 1,792 test promoters.
+- **Supervisors and the 0.75 gate:** not told yet (deviation 12).
+- **D15 and D16:** forgotten, stay unrecorded.
+- **Crop shift of 20 letters:** keep. The proposal itself says random shifts of up to 20 bases from the centre, so this follows the proposal. It is already logged as a weakness.
+- **Per-run results file for Jovanney (old step 4.3):** dropped for now.
+- **Working rules:** new code is written as `.ipynb` notebooks that a human can run top to bottom. The repository stays lean: only files in active use (clean-up done 2026-11-28, deleted files are in git history, last commit `ee34663`).
+
+### Second round, after the timeline (2026-11-28)
+- **Dropping D:** not now. Only if the project is forced to.
+- **Explanation stage:** still done, but leaning on the proposal's fallback (rank correlation of importance maps between runs), because motif matching did not work in the first trial.
+- **Next step chosen:** train the 10 CNNs per recipe first (A70). It unlocks the explanation stage, which is the biggest risk, so it should be tested as early as possible.
+- **Which network (later the same day):** the full-size CNN with 12-region pooling (option E), not the shallow `wide_12`. A shallow `wide_12` run was stopped after one finished run. Nicholas understands that region pooling is a method that can sit on different networks, and that full-size with region pooling was never trained before (the A51 pilot pooled over the whole window and gave D 0.683).
+- **Research added to the list of possible work:** (1) a source for the sliding-window candidate pool, (2) whether the signal-map finding is new, (3) whether "train on one fake type, score on another" is new, and could be a pivot topic if it is. Searches started 2026-11-28, results in `docs/negative_methods_literature.md`.
+- **0.02 reading rule:** kept for now.
+- **Side check with a ready-made DNA model:** dropped.
+- **Pipeline folder:** deleted (not used by the final method, not read by anyone, not needed to run the work by hand). Removed: `pipeline/`, `docker/`, `models/cnn.py`, `models/train.py`, `scripts/run_pipeline.py`, `scripts/train_cnn.py`, `docs/pipeline.md` and three test files. `models/data.py` stays because `scripts/dump_training_arrays.py` uses it. Feasibility check 5 (fault tolerance) is therefore not run, and the paper must say so.
+- **The gate, 0.80 or 0.75 (still undecided):** it does not change the training, since every run is reported and none is filtered. It must be decided before the paper is written. Two facts matter for it. The proposal's rule that a run below the gate is not explained and its "at least 8 eligible runs per recipe" rule mean that, at 0.80, too few D runs may be eligible. And 0.75 has no source.
+
+### Third round (2026-11-29)
+- **One methodology everywhere (Nicholas overrides the 5-fold learning check):** the headline design is the fixed split with 10 independent `wide_12` runs per recipe. The learning check is those same 10 runs (D 0.7886, C 0.9574). The earlier 5-fold numbers (D 0.7927, and the Hadad arms C 0.960, HS 0.923, HF 0.905, D 0.793) stay in the logs as history and are not used in the paper's results. If the Hadad arms stay in the paper, they must be rerun in the same design (10 runs, fixed split).
+- **Principle:** the proposal is a plan, not a contract. Pivots are fine, as long as the paper states plainly what was changed, when and why. The one thing still worth protecting is that the choices of the C-versus-D (H1) analysis are fixed before its result is computed.
+- **Asked, not yet decided:** whether the paper needs the Hadad recreation (only a citation may be enough if the study is C versus D), whether to run the strict D build (4,529 pairs) as a sensitivity check, whether to try a sequence generator as a third recipe, whether to retry the motif route with settings frozen before any C-versus-D look, and the gate wording.
 
 ---
 

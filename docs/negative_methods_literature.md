@@ -34,3 +34,35 @@ Surana 2026 (TSProm) gives no AUROC or shortcut test. Hasan 2026 is prokaryotic 
 - The easy negatives (shuffled, plain GC-matched synthetic) give 0.94 to 0.99 on their own tests and fall sharply on honest tests (Tourne 63% for shuffled).
 - The trustworthy natural negatives give about 0.77 to 0.86 for CNNs on the tasks tested (Tourne, Prakash), none of them promoter tasks.
 - No 2021 or later paper builds human promoter negatives that are composition-matched and free of regulatory evidence and reports the AUROC. This is a gap in the literature, not a finding.
+
+# Three more searches, 2026-11-28 (D21)
+Each was run by a search agent that states it read the full text of every source marked VERIFIED. I did not re-read them. Before a source goes into the paper, open it and check the quoted sentence. A missing hit does not prove an idea is new.
+
+## 1. Is the sliding-window candidate pool a known method? (deviation 6)
+**Verdict: partly.** An overlapping stride is the default in one widely used software pipeline. No paper states it as a method, and none also keeps the final negatives non-overlapping.
+- **ChromBPNet `prep nonpeaks`** (Kundaje lab software and wiki, not a paper, https://github.com/kundajelab/chrombpnet/wiki/Preprocessing). Wiki: window "Default set to 2114", stride "Default set to 1000", so the windows overlap. Matches on GC only. By the agent's reading of the code it does not stop two chosen windows from overlapping each other. If a GC value has no unused candidate it moves to a neighbouring GC value, so no positive is left without a match. The ChromBPNet preprint (Pampari et al., bioRxiv 2024) could not be read (403).
+- **Tangermeme** (Schreiber 2026, Nature Methods, https://pmc.ncbi.nlm.nih.gov/articles/PMC13736675). The paper only says "GC-matched negatives computed from those peaks files". In its code (`match.py`) GC is computed in non-overlapping blocks, with no reason given.
+- **Cakmakci and Li 2026, Bioinformatics, https://pmc.ncbi.nlm.nih.gov/articles/PMC13340215.** "we sampled non-overlapping nonpeak GC-matched loci to peaks". Non-overlapping version.
+- **Zheng et al. 2023, Bioinformatics Advances, https://pmc.ncbi.nlm.nih.gov/articles/PMC9887460.** "matched repeat and GC content ... genNullSeqs function of gkmSVM". Says nothing about windows, stride or overlap.
+- **Solis et al. 2026, EnhancerDetector, https://pmc.ncbi.nlm.nih.gov/articles/PMC13794496.** Matches length and GC, "no overlap with the enhancer datasets". No stride, no count of unmatched positives.
+- **BiasAway** (Khan et al., Bioinformatics 2021;37(11), https://pmc.ncbi.nlm.nih.gov/articles/PMC8275979, year ambiguous): "precomputed genomic partitions of 100, 250, 500, 750 and 1000 bp bins". Non-overlapping.
+- **Hadad et al. 2026** (already above): the only source that keeps negatives from overlapping each other (at least 600 letters apart). It matches only chromosome and length.
+- **Not found:** a paper that combines an overlapping stride, matching on GC, CpG and repeats, and non-overlapping final picks. No paper gives a reason for overlap or no overlap. No paper reports how many positives found no matched window.
+- **Wording that stays accurate:** "GC-matched negatives from genome-wide windows scanned at a stride shorter than the window is the default in ChromBPNet." Do not write that this is an established published method.
+
+## 2. Is the signal-map finding new?
+**Verdict: related work only.**
+- **Hadad et al. 2026** (https://pmc.ncbi.nlm.nih.gov/articles/PMC12980338): a position-wise SHAP profile along the 601-letter window, once per negative type, to detect "artifacts in the negative data". "a distinct peak in SHAP importance appears around token location 390 (corresponding to +90 nucleotides downstream of the TSS)... This positional trend is absent when using the random-non-promoter-fragments negative data". It does not show AUROC per stretch, k-mer models, or signal far from the TSS, and has no composition-matched natural negatives. Its authors read the +90 peak as biology.
+- **Tourne et al. 2026** (https://pmc.ncbi.nlm.nih.gov/articles/PMC12910371): five negative types, whole-window AUROC only, no position-resolved analysis.
+- **Gonzalez et al. 2025** (https://pmc.ncbi.nlm.nih.gov/articles/PMC11993300): bacterial promoters, GC content and AUROC by negative type, no position-resolved analysis.
+- **Not found:** per-stretch AUROC along the window across negative types, or a report that negative sets carry class signal far from the TSS. Our result (matched negatives carry none beyond 150 letters, the other types carry some everywhere) has no precedent in this search. Not searched: Google Scholar, and the papers Tourne cites (Zhang 2022a, Zhuang 2024, Ghosh 2024).
+- **Possible next read:** Hadad's Supplementary Figure S4.
+
+## 3. Is "train on one negative type, test on another" new? (a possible pivot)
+**Verdict: partly done.** The full matrix (every training negative against every test negative) was not found for promoters or other regulatory DNA.
+- **Tourne et al. 2026:** "Each model was then evaluated on the test split of both the training dataset and the HQ dataset." Five negative types, each tested on its own negatives and on one common honest set. TF binding (ChIP-seq, 101 letters), not promoters. Not a matrix.
+- **Maruyama and Koga 2025, BMC Bioinformatics, https://pmc.ncbi.nlm.nih.gov/articles/PMC12131720:** "The trained models were tested using a common negative test set." Four negative training sets, enhancer-promoter pairs, not sequence classifiers.
+- **Solis et al. 2026, EnhancerDetector:** one model scored by test negative type (shuffled 88.1%, length and GC 79.3%). It does not train separate models per negative type.
+- **Hadad 2026, TSProm (Surana 2026) and Gonzalez 2025:** each model is tested only on negatives built like its own training negatives.
+- **Too old:** Krutzfeldt 2020 (PLOS ONE), the closest design match, predates 2021.
+- **Not searched:** arXiv and bioRxiv directly.

@@ -1035,3 +1035,196 @@ Same 9,174 promoters, same folds, `wide_12`, 3 seeds per fold, centre crop, mean
 **Limits:** one architecture chosen on D (A57), 3 seeds, 5 folds, the original test pairs sit inside the folds. The HS shuffle follows the stated 8-of-25 rule, which 75% of Hadad's published negatives follow (A68 step 0).
 HF excludes only EPDnew start sites as in the original, so 11.7% of its centres are within the known-start-site exclusion that Recipe D enforces.
 Decisions taken without asking are in `docs/overnight_decisions_2026-11-28.md`.
+
+### A70. The 10 CNNs per recipe: plan, choices I made alone, predictions (2026-11-28, before any run)
+
+**Plan (Nicholas):** train the 10 CNNs per recipe first. It unlocks the explanation stage, which is the biggest risk. The notebook is `notebooks/train_10_runs.ipynb`. It is run from a terminal with `jupyter nbconvert --execute --inplace`
+so the outputs are stored in it, and it can also be run by hand top to bottom. Every finished run is saved at once, so a stopped run resumes where it stopped.
+
+**Choices I made alone (ME):**
+1. **Recipes C and D only.** They are the proposal's recipes. HS and HF are not included. Adding them is one line in the notebook (`SEEDS`), about 40 more minutes per recipe.
+2. **The one fixed split**, not the 5-fold design (5,899 train, 1,483 validation and 1,792 test promoters, each with its negative). The proposal's design is 10 independent seeds on its split, and D18 says the explanation set is this test split.
+3. **The A59 configuration, unchanged:** `wide_12`, the training loop of `scripts/cv_position_cnn.py`, AdamW at 2e-3 with weight decay 1e-2, patience 4, at most 40 epochs, random shifts of up to 20 letters, centre-crop scoring. No shift averaging, no ensemble.
+4. **Seeds 101 to 110 (C) and 201 to 210 (D)**, as in `configs/config.yaml`.
+5. **C and D take turns**, so a stopped session still has the same number of runs for both.
+6. **Weights saved per run** (`data/processed/v2/runs/<recipe>_seed<seed>.pt`) for the explanation stage.
+7. **Notebook tooling installed** in `.venv-explain`: nbconvert and ipykernel with 43 pinned packages (appended to `requirements-explain.txt`). The existing pins did not change (checked).
+
+**Predictions (also written in the notebook):** C 0.94 to 0.97 per run. D 0.77 to 0.81 per run with mean about 0.79. D seed spread (SD) 0.003 to 0.012. Fewer than 5 of the 10 D runs reach 0.80, and all 10 reach 0.75.
+
+**Weakness:** the test split is the one whose test numbers were read during A56 and A57 (A67), so these scores are not a clean estimate.
+
+**Change the same day, before any result was read (Nicholas):** he wants the full-size CNN with region pooling instead of `wide_12` (option E). The `wide_12` notebook was stopped after one finished run (C seed 101: validation 0.9605, test 0.9565, 524 seconds). That run is kept and the notebook resumes from it if it is ever run again.
+
+**Choices I made alone for the full-size runs (`notebooks/train_10_runs_fullsize.ipynb`):**
+1. **The network:** `PromoterCNN` of the original plan (three blocks of 64, 128 and 128 detectors, widths 15, 9 and 7, batch norm, max pooling by 4 after the first two) with `position_bins=12`, so the last layer pools inside 12 regions. 196,289 parameters. `models/cnn.py` was restored from git (`ee34663`).
+2. **Settings:** those declared for this network in A27 (Adam 1e-3, weight decay 1e-4, batch 256, at most 30 epochs, patience 5, random shifts of up to 20 letters), not the A59 settings of `wide_12`. They were fixed before any result for this network existed, and they are not tuned.
+3. **Speed:** each convolution is computed as unfold plus matmul (the method of P5), because torch's CPU convolution needed 3.6 to 4 minutes per epoch in A51. The notebook checks that both versions give the same output (difference below 1e-4, eval and train mode) before any training. The weight names and shapes are unchanged, so the saved weights load into `PromoterCNN` from `models/cnn.py`.
+4. **Predictions (also in the notebook):** C 0.93 to 0.97 per run. D mean 0.72 to 0.78 and no run at 0.80. D seed spread (SD) 0.005 to 0.015. Under 10 minutes per run.
+5. Same seeds, same fixed split, same interleaved order and same resume rule as the `wide_12` notebook. Results in `data/processed/v2/runs_fullsize/`.
+
+Result: A71, below.
+
+### A71. Result: 10 full-size CNNs with 12-region pooling per recipe (2026-11-28)
+
+The notebook `notebooks/train_10_runs_fullsize.ipynb` ran all 20 runs in 49 minutes (94 to 294 seconds per run). The check that both convolution versions agree passed (largest output difference 5.4e-08 in eval mode, 2.2e-06 in train mode).
+
+| Recipe | Runs | Test AUROC mean | SD between runs | Lowest to highest | Validation mean | Runs at 0.80 or above | Runs at 0.75 or above |
+|---|---|---|---|---|---|---|---|
+| C | 10 | 0.9373 | 0.0037 | 0.9316 to 0.9435 | 0.9391 | 10 | 10 |
+| D | 10 | 0.7052 | 0.0051 | 0.6992 to 0.7152 | 0.6982 | **0** | **0** |
+
+**Against the predictions written before the run:**
+- C 0.93 to 0.97 per run: hit (all 10).
+- D mean 0.72 to 0.78: **missed low** (0.705, 0.015 under the bottom of the range).
+- No D run reaches 0.80: hit. (No D run reaches 0.75 either.)
+- D seed spread 0.005 to 0.015: hit, at the low edge (0.0051).
+- Under 10 minutes per run: hit.
+
+**Reading.**
+- Region pooling lifted the shallow network from about 0.68 to 0.79 on D but did not do the same for the full-size one (0.683 in the A51 pilot without regions, 0.705 now). Together with A61 (two layers worse than one) this says that more layers hurt D here.
+- D's validation AUROC (0.698) matches its test AUROC (0.705), so this is not a quirk of the test split. D's best epoch comes early (5 to 9 of 10 to 14) and then validation stays flat, the same pattern as in A51.
+- C is lower than with `wide_12` (0.937 against 0.956 for the one finished `wide_12` run, seed 101).
+- The settings differ between the two networks (A27 here, A59 for `wide_12`), so the comparison is network and settings together. It does not separate the two.
+- **For the gate:** no D run reaches 0.75, so lowering the gate does not rescue this network. Under the proposal's rule (runs below the gate are not explained) no D model of this network would enter the explanation stage unless a deviation says all runs are analysed.
+
+**Open:** which network the explanation stage and the statistics use. The shallow `wide_12` reaches 0.79 on D (A59, 5-fold). Its 10 runs per recipe are not done (one finished run, C seed 101). Resuming that notebook takes roughly 2 to 3 hours.
+
+### A72. Diagnosis: why the full-size CNN scores 0.705 on D, plan and predictions (2026-11-28, before any run)
+
+Asked by Nicholas ("diagnose first", D only). Exploratory, not part of the headline. The notebook is `notebooks/diagnose_fullsize_vs_wide12_on_D.ipynb`.
+
+**Design (my choice):** a 2 by 2 cross of network (full-size with 12 regions, `wide_12`) and training settings (A27 and A59), all on the fixed D split with seeds 201 to 203. The cell full-size network with A27 settings is read from the existing results. Three new cells, nine new runs. Reading rule: a factor counts if it moves the D mean by more than 0.02 (A68).
+
+**Predictions:** the network matters more than the settings. `wide_12` with its own settings 0.77 to 0.80. Full-size with `wide_12` settings 0.70 to 0.74. `wide_12` with full-size settings 0.75 to 0.79. Reasons from the architecture: two max pools of 4 shrink the window 16 times before the regions, each last-layer feature sees about 160 letters (a region is about 47), and the network has about 196,000 parameters against about 13,600 for 5,899 training pairs. If the settings turn out to matter most, the full-size network would rise above 0.76 with `wide_12` settings and `wide_12` would fall below 0.73 with the full-size settings.
+
+Result: A73, below.
+
+### A73. Result of the diagnosis: the network, not the settings (2026-11-28)
+
+Nine new runs, D only, seeds 201 to 203, in 47 minutes. The equivalence check of the convolutions passed again (7.5e-08 and 2.2e-06).
+
+| Mean D test AUROC (3 seeds) | full-size settings | `wide_12` settings |
+|---|---|---|
+| **full-size network** (196,289 parameters) | 0.7091 (SD 0.0064) | 0.7215 (SD 0.0162) |
+| **`wide_12`** (13,569 parameters) | 0.7689 (SD 0.0019) | 0.7904 (SD 0.0007) |
+
+- **Network effect** (`wide_12` minus full-size): +0.060 with the full-size settings and +0.069 with the `wide_12` settings. Both count under the 0.02 rule.
+- **Settings effect** (`wide_12` settings minus full-size settings): +0.012 for the full-size network (inside the rule) and +0.0215 for `wide_12` (just over).
+
+**Against the predictions written before the run:** all hit. The network matters more than the settings. `wide_12` with its own settings 0.7904 (predicted 0.77 to 0.80). Full-size with `wide_12` settings 0.7215 (0.70 to 0.74). `wide_12` with full-size settings 0.7689 (0.75 to 0.79). The refuting outcome (full-size above 0.76, `wide_12` below 0.73) did not occur.
+
+**Reading.**
+- The full-size network peaks early (best epoch 5 to 9) and then overfits, with either set of settings. The best it reached on D in any run was 0.7401. It does not reach 0.75, so the gate question cannot be rescued by its training settings.
+- `wide_12` with the full-size settings reached the 30-epoch cap in all three runs (best epoch 30 of 30), so it was still improving. Part of its +0.0215 settings effect is therefore only the shorter training, not the optimiser.
+- **Not separated:** why the full-size network is worse. Blurring by the two max pools (a window shrunk 16 times, features that see about 160 letters against regions of about 47) and too much capacity for 5,899 pairs both fit the result. A test would be the full-size network without the max pooling (a smaller network of the same depth is the other candidate). Neither was run.
+- Three seeds per cell, and `wide_12` is the only network of the two tuned on D (A67).
+
+**Decision (Nicholas, 2026-11-28):** use `wide_12` only for the statistics and the explanation stage. The full-size result gets one sentence in the paper under deviation 11. The 19 missing `wide_12` runs were started at 18:09 (`notebooks/train_10_runs.ipynb` resumes from its one finished run), result in A74. Open: ask the lecturer whether the course rewards model depth. If it does, the two-layer `deep_12` (about 35,000 parameters) is the middle option.
+
+### A75. One run of `deep_12` on D (2026-11-28, asked by Nicholas)
+
+`notebooks/try_deep_12_on_D.ipynb`: the two-layer position-aware CNN (34,977 parameters, 12 regions, no pooling between its layers), D seed 201, the fixed split, the A61 settings (AdamW 2e-3, weight decay 1e-2, patience 4). Exploratory, one run.
+
+**Result:** test 0.7948, validation 0.7879, best epoch 28, 464 seconds. For the same split and seed, `wide_12` gave 0.7909 and the full-size CNN 0.7152.
+
+**Against the prediction (0.75 to 0.79):** missed slightly high. The difference from `wide_12` (0.004) is inside the 0.02 rule.
+
+**Reading.** In A61 `deep_12` was 0.02 lower than `wide_12` on validation. This run does not show that. One seed cannot settle it. It is also a hint about the full-size network: `deep_12` has two layers and 2.6 times the parameters of `wide_12`, yet it learns D. The full-size network has three layers and a 16-times shrinking by max pooling before its regions. So the shrinking (blurred regions) fits the failure better than depth or size alone. Still untested. If `deep_12` were used for the final runs, the reason must be its depth, not this one score, because choosing between two networks after seeing test scores is another post-hoc choice.
+
+**Seeds 202 and 203 (same notebook, now `notebooks/try_deep_12_on_D.ipynb`), prediction written before: each seed within 0.02 of `wide_12`, three-seed mean 0.77 to 0.80. Hit.**
+
+| Seed | `deep_12` test | `wide_12` test | Difference |
+|---|---|---|---|
+| 201 | 0.7948 | 0.7909 | +0.0038 |
+| 202 | 0.7916 | 0.7907 | +0.0008 |
+| 203 | 0.7855 | 0.7896 | -0.0040 |
+| mean | 0.7906 | 0.7904 | +0.0002 |
+
+Validation means 0.7810 for `deep_12` and 0.7873 for `wide_12`. Best epochs 13 to 28 for `deep_12`, 17 to 31 for `wide_12`. Runs took 218 to 464 seconds with 3 threads next to the `wide_12` job.
+
+**Reading:** on D, the two-layer network scores the same as `wide_12` (differences of 0.004 or less, inside the 0.02 rule). Depth costs nothing on D when the layers are not separated by max pooling. Not tested: `deep_12` on C, and 10 runs per recipe. If the lecturer says model depth is graded, `deep_12` can replace `wide_12` for about 2 hours of training. Until then `wide_12` stays, because its history (A56 to A67) is already documented and 5 of its 20 runs are done.
+
+### A74. Result: 10 `wide_12` CNNs per recipe (2026-11-28)
+
+The notebook `notebooks/train_10_runs.ipynb` finished all 20 runs. The first run (C seed 101) came from the earlier interrupted session (524 seconds), the other 19 were trained from 18:09 to 19:28. The 20 weight files are in `data/processed/v2/runs/` for the explanation stage.
+
+| Recipe | Runs | Test AUROC mean | SD between runs | Lowest to highest | Validation mean | Runs at 0.80 or above | Runs at 0.75 or above |
+|---|---|---|---|---|---|---|---|
+| C | 10 | 0.9574 | 0.0012 | 0.9557 to 0.9592 | 0.9613 | 10 | 10 |
+| D | 10 | 0.7886 | 0.0025 | 0.7828 to 0.7914 | 0.7864 | **0** | **10** |
+
+**Against the predictions written before the runs:**
+- C 0.94 to 0.97 per run: hit.
+- D 0.77 to 0.81 per run, mean about 0.79: hit (0.7886).
+- D seed spread (SD) 0.003 to 0.012: **missed low** (0.0025, just under the bottom).
+- Fewer than 5 of 10 D runs reach 0.80: hit (none do).
+- All 10 D runs reach 0.75: hit.
+
+**Reading.**
+- D misses the original gate of 0.80 in every run, by 0.011 on average, and clears the revised 0.75 in every run.
+- **What this does to the proposal's rules:** at 0.80 no D run would be explained and D would have none of the 8 eligible runs per recipe that the statistics need, so H1 could not be tested as written. At 0.75 all 10 D runs are eligible. The gate decision (0.80 or 0.75, or a stated deviation that all runs are analysed) is therefore no longer optional for the explanation stage. It is still open.
+- The seed spread is small (0.0025 for D, 0.0012 for C). The runs differ little from each other, which is good for the agreement statistics, since it separates a recipe effect from seed noise.
+- **Weakness carried over (A67):** the network was found on D with test numbers in view, and the test split is the same split.
+
+The full-size CNN result (A71) stays as one sentence under deviation 11, and `deep_12` (A75) stays available if depth is graded.
+
+### A76. The explanation stage on the 20 `wide_12` models: plan, choices I made alone, predictions (2026-11-28, before any map)
+
+**Plan (Nicholas: "explain"):** run the proposal's fallback first, the rank correlation of ISM importance maps between runs, because the motif-grouping route (TF-MoDISco and Tomtom) failed its first trial and the control model looked as good (P13). MoDISco and Tomtom are not dropped. They come after.
+
+**Notebooks:** `notebooks/explain_importance_maps.ipynb` (the maps, running) and, after it, `notebooks/explain_within_recipe_agreement.ipynb`.
+
+**Choices I made alone (ME):**
+1. **Maps for all 1,792 test promoters** with every model (D18, decided by Nicholas), importance as in the proposal (mean signed score drop over the three other letters), computed with the existing `explain/ism_importance.py`. A timing test before the notebook showed the fast path equals a one-letter-at-a-time check to 1.7e-06. About 10 minutes per model.
+2. **Spearman as the proposal defines it:** computed for each test promoter between two runs' 561-position maps, then averaged over promoters (not one rank over all values pooled, which `spearman_matrix` in `stats/agreement.py` would do).
+3. **One label-shuffled control,** trained on D (seed 401 from `configs/config.yaml`), with real validation and test labels, run through the same maps.
+4. **The C-versus-D comparison is withheld.** The first analysis notebook computes only within-recipe agreement, the control's agreement and the margin delta, which the proposal says is computed from within-recipe pairs only. The gap G and its tests (the H1 test) wait for a separate notebook, after the gate decision (0.80 or 0.75, or a deviation) is recorded. Reason: at 0.80 no D run is eligible, so running the test first and recording the rule afterwards would be a post-hoc choice.
+5. **Chunks:** the maps are computed in 8 chunks of promoters, chunk 0 for every model first, so a first look at feasibility is possible after about 30 minutes.
+
+**Predictions (also in the notebook):** within-recipe agreement C 0.40 to 0.80 and D 0.20 to 0.60. The control agrees with real runs at 0.00 to 0.25, test AUROC 0.45 to 0.55. Within-recipe agreement beats the control's by at least 0.10 in both recipes, otherwise the measure alone cannot tell learned structure from chance. About 10 minutes per model.
+
+Result: A77, below.
+
+### A77. First look: within-recipe agreement of the importance maps (PROVISIONAL, chunk 0 only, 224 of 1,792 promoters, 2026-11-28 20:05)
+
+Chunk 0 of the maps was finished for all 21 models after 27 minutes. The label-shuffled control scored test 0.5135 (validation 0.5202), inside the predicted 0.45 to 0.55. `notebooks/explain_within_recipe_agreement.ipynb` was run on those 224 promoters. The maps notebook keeps computing the other 7 chunks (about 3.5 hours). The numbers below are provisional and will be replaced by the complete ones. No C-versus-D value was computed.
+
+| Pair group | Pairs | Mean Spearman agreement | SD | Lowest to highest |
+|---|---|---|---|---|
+| C with C | 45 | 0.8525 | 0.0070 | 0.838 to 0.870 |
+| D with D | 45 | 0.6045 | 0.0117 | 0.578 to 0.626 |
+| control with C | 10 | 0.0005 | 0.0025 | -0.003 to 0.005 |
+| control with D | 10 | 0.0153 | 0.0030 | 0.011 to 0.020 |
+
+**Against the predictions written before any map:**
+- Within-recipe agreement C 0.40 to 0.80: **missed high** (0.85).
+- Within-recipe agreement D 0.20 to 0.60: **missed, just above the top** (0.6045).
+- Control agreement 0.00 to 0.25: hit (0.0005 and 0.0153).
+- Control test AUROC 0.45 to 0.55: hit (0.5135).
+- Within-recipe agreement beats the control's by at least 0.10: hit, by 0.85 for C and 0.59 for D.
+
+**Reading.**
+- The rank correlation of importance maps works as a measure. Runs trained on real labels agree far above a model with no signal, so the measure sees learned structure. This is the fallback the proposal names, and on this first look it is usable, which lowers the main risk of the explanation stage (F7).
+- C runs agree with each other much more (0.85) than D runs do (0.60). Both are tight across pairs (SD 0.007 and 0.012), so run-to-run noise is small next to that difference between recipes.
+- **A note on the margin delta:** the proposal sets delta at half the SD of the pooled within-recipe pairs, clipped to 0.03 to 0.10. Here that SD is 0.125, which gives delta 0.0625. That SD comes mostly from the gap between the C level and the D level (0.85 against 0.60), not from run-to-run noise (0.007 and 0.012 inside each group). So delta is set by how different the two within-recipe levels are. This is how the rule is written and I have not changed it. It matters for the equivalence test, so it should be looked at before the H1 test is run.
+- **Caveat:** high agreement shows that two models respond to the sequence in the same way. It does not show that the shared pattern is a promoter motif. That is what TF-MoDISco, Tomtom and the position controls are for.
+
+**Open:** the complete numbers, the gate decision, then the H1 test notebook (gap G and its tests), then MoDISco and Tomtom.
+
+### A78. Complete maps and within-recipe agreement on all 1,792 promoters (2026-11-29, replaces the provisional A77 numbers)
+
+The maps notebook (`notebooks/explain_importance_maps.ipynb`) finished all 8 chunks for all 21 models (20 networks plus the control). The fast ISM path equalled the one-letter-at-a-time check to 1.1e-06 to 1.8e-06 on three promoters. It took about 5 hours in all, slower than the 3.5 hours estimated, because the Mac was shared with other work at times. `notebooks/explain_within_recipe_agreement.ipynb` was rerun on the complete maps. No C-versus-D value was computed.
+
+| Pair group | Pairs | Mean agreement | SD | Lowest to highest |
+|---|---|---|---|---|
+| C with C | 45 | 0.8508 | 0.0070 | 0.8366 to 0.8671 |
+| D with D | 45 | 0.6039 | 0.0118 | 0.5756 to 0.6262 |
+| control with C | 10 | -0.0033 | 0.0018 | -0.0061 to -0.0004 |
+| control with D | 10 | 0.0138 | 0.0033 | 0.0077 to 0.0181 |
+
+- The complete numbers match the provisional ones from 224 promoters (C 0.8525, D 0.6045). The first look was stable.
+- **Against the predictions:** C within-recipe 0.40 to 0.80: missed high (0.85). D within-recipe 0.20 to 0.60: missed just above the top (0.6039). Control agreement 0.00 to 0.25: hit. Within-recipe beats the control by at least 0.10: hit (by 0.854 for C and 0.590 for D). Time about 10 minutes per model: the compute alone matched, the wall time did not.
+- **Margin delta** by the proposal's rule (half the SD of the 90 pooled within-recipe values, clipped to 0.03 to 0.10): SD 0.1245, delta 0.0623. As noted in A77, the SD comes mostly from the gap between the C level and the D level, not from run-to-run noise (0.0070 and 0.0118 inside each group). The rule is unchanged.
+- Every C run agrees with its peers at 0.842 to 0.857 and every D run at 0.592 to 0.612, so no single run is an outlier.
+- **Still open:** the gate wording (no decision recorded), then the H1 test notebook (gap G, permutation test, equivalence test, and the position controls), then the TF-MoDISco and Tomtom route as a second look.

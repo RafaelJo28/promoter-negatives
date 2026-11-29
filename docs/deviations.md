@@ -3,7 +3,8 @@
 Each entry records a difference between the proposal text and what the code
 does, when it was found, and what was decided. Chapter III of the proposal
 requires any change after confirmatory results are known to be reported here.
-No confirmatory results exist yet, so everything below predates them.
+The confirmatory analysis (the test of H1) has not been run. Entries 1 to 10 predate every training result. Entry 11 was chosen after pilot test
+numbers had been read (A57). Entry 12 was written after the 5-fold cross-validation result (A59). Entry 13 was written after the Hadad arms were scored (A69).
 
 ---
 
@@ -94,7 +95,7 @@ negatives must avoid. Pairing and split assignment use the 29,597 rows of
 
 ## 5. Draft decision rules narrower than the proposal
 
-**Status:** open, tracked in `docs/open_decisions.md` D1 and D5.
+**Status:** closed. Done at the freeze (checked 2026-11-28: `decision_rules.md` sections 2 and 3 carry the proposal's tiers and calipers). Tracked in `docs/open_decisions.md` D1 and D5.
 
 `decision_rules.md` v0 and `recipes/metrics.py` implement a simplified matching
 check covering Recipe C only: GC combined instead of G and C separately, GC
@@ -252,6 +253,26 @@ spread of 0.009. The paper reports the original gate of 0.80, that D missed it b
 **Effect on the claims:** D is a usable but harder-to-learn negative class, not one that met its original feasibility bar. Models trained on D enter the explanation analysis
 under the revised gate. Readers can see both numbers and judge.
 
-**Status:** accepted by Nicholas on 2026-11-27. Supervisor review: not recorded here.
+**Status:** accepted by Nicholas on 2026-11-27. Supervisor review: not recorded here. On 2026-11-28 Nicholas said the supervisors have not been told yet.
+`decision_rules.md` is frozen and still states 0.80 in section 3 and again in its rule on failed runs (checked 2026-11-28). This entry is the record of the change.
 
 **Date:** 2026-11-27 (`docs/autonomous_decisions.md` A58 to A67).
+
+---
+
+## 13. Hadad's two recipes are rebuilt and trained as comparison arms (HS and HF)
+
+**Proposal:** Hadad et al.'s two recipes are "background for the comparison and are not retrained in this study". The primary comparison is Recipe C against Recipe D (H1).
+
+**What happened:** the supervisors asked why Hadad's negatives were not used (D20). Both were rebuilt on the same 9,174 promoters as Recipe D and trained with the A59 configuration
+(A68, A69): HS (8 of 25 chunks of 24 letters shuffled, from the rule found in Hadad's test files) and HF (random genome fragment, at least 600 letters from any EPDnew promoter centre,
+nothing else). Results: C 0.960, HS 0.923, HF 0.905, D 0.793.
+
+**Decision (Nicholas, 2026-11-28):** keep all four arms. The weaknesses of Hadad's recipes are kept on purpose, because the aim is to recreate them as published. The paper describes
+this in one or two sentences.
+
+**Effect on the claims:** H1 is still tested on C against D. HS and HF are extra arms for context. They were scored after the D gate result and before any confirmatory analysis.
+
+**Status:** accepted by Nicholas on 2026-11-28. Supervisor review of this design: not recorded here.
+
+**Date:** 2026-11-28 (`docs/autonomous_decisions.md` A68, A69).

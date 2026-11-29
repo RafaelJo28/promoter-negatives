@@ -6,7 +6,8 @@ How negative-example construction (Recipe C: pair-preserving block shuffle vs Re
 - data/raw: downloaded source data (not tracked by git)
 - data/processed: generated datasets (not tracked by git)
 - recipes: Recipe C and Recipe D generators and matching metrics
-- models: CNN training code
+- models: data encoding helper (the CNNs are in explain/tiny_cnn.py)
+- notebooks: training and analysis notebooks, runnable top to bottom
 - explain: ISM, TF-MoDISco, Tomtom pipeline
 - stats: noise floor, gap G, permutation test, TOST, bootstrap
 - configs: config.yaml (paths, seeds, thresholds)
@@ -16,11 +17,11 @@ How negative-example construction (Recipe C: pair-preserving block shuffle vs Re
 - splits: tracked split assignment (no sequences)
 
 ## Where to read first
-- docs/progress_update.md: slide-ready status of Recipe D and everything downstream (numbers, figures, what is next)
-- docs/explainer_recipe_d.md: plain-language walk through the whole Recipe D case
-- docs/autonomous_decisions.md and docs/autonomous_decisions_phase2.md: every judgment call, with alternatives and cost to change
+- docs/project_review_2026-11-28_short.md: plain-words review of what was decided alone, what was measured, what is open
+- docs/autonomous_decisions.md, docs/autonomous_decisions_phase2.md and docs/overnight_decisions_2026-11-28.md: every judgment call, with alternatives and cost to change
 - docs/deviations.md and docs/open_decisions.md: departures from the proposal and what is still undecided
-- docs/figures/: figures used in the report and the update (regenerate with python scripts/make_figures.py)
+## Clean-up of 2026-11-28
+Scripts, tests and docs for finished exploration and for the milestone talk were deleted. They are in git history. To get one back: `git checkout ee34663 -- <path>`.
 
 ## Folder ownership
 - recipes/ (Recipe C): Jovanney

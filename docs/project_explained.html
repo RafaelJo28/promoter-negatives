@@ -1,0 +1,793 @@
+<title>Promoter Negatives Explained</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  /* Layout: one long reading column. Each part climbs the same ladder: purpose, tiny example, mechanism, name, scale, limits.
+     Three recurring boxes: Why we picked this (teal), Skeptic's corner (amber), Checkpoint (green). */
+  :root {
+    --bg: #f5f7fa;
+    --surface: #ffffff;
+    --ink: #172033;
+    --muted: #556075;
+    --line: #d7dde7;
+    --accent: #1f6f8b;
+    --why: #1f6f8b;
+    --skeptic: #a34e08;
+    --check: #2b7a4b;
+    --warn: #b42318;
+    --code-bg: #eef2f7;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f1520; --surface: #161e2c; --ink: #e6ebf3; --muted: #98a3b6; --line: #2a3548;
+      --accent: #5fb3d1; --why: #5fb3d1; --skeptic: #e0a04a; --check: #6cc08d; --warn: #f08a80; --code-bg: #1b2535;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1520; --surface: #161e2c; --ink: #e6ebf3; --muted: #98a3b6; --line: #2a3548;
+    --accent: #5fb3d1; --why: #5fb3d1; --skeptic: #e0a04a; --check: #6cc08d; --warn: #f08a80; --code-bg: #1b2535;
+    color-scheme: dark;
+  }
+  body {
+    background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.65;
+    padding-block: 28px 80px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 800px; margin: 0 auto; }
+  h1, h2, h3, h4 { font-family: var(--font-head); text-wrap: balance; margin: 0; line-height: 1.25; }
+  h1 { font-size: 2.1rem; }
+  h2 { font-size: 1.55rem; margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.15rem; margin-top: 30px; }
+  h4 { font-size: 1rem; margin-top: 20px; }
+  p { margin: 12px 0 0; max-width: 70ch; }
+  ul, ol { margin: 10px 0 0; padding-left: 22px; max-width: 70ch; }
+  li { margin-top: 6px; }
+  a { color: var(--accent); }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  code, .mono { font-family: var(--font-mono); font-size: 0.88em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  .lede { color: var(--muted); font-size: 1.05rem; margin-top: 12px; }
+  .meta { color: var(--muted); font-size: 0.88rem; margin-top: 10px; }
+
+  nav.toc { margin-top: 22px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+  nav.toc ol { columns: 2; column-gap: 28px; margin: 6px 0 0; padding-left: 20px; font-size: 0.93rem; max-width: none; }
+  nav.toc li { margin-top: 3px; break-inside: avoid; }
+
+  .box { margin-top: 20px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 6px; }
+  .box > .label { font-size: 0.74rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; margin: 0 0 6px; }
+  .box p { margin-top: 8px; }
+  .box p:first-of-type { margin-top: 0; }
+  .box.why { border-left-color: var(--why); } .box.why > .label { color: var(--why); }
+  .box.skeptic { border-left-color: var(--skeptic); } .box.skeptic > .label { color: var(--skeptic); }
+  .box.check { border-left-color: var(--check); } .box.check > .label { color: var(--check); }
+  .box.example { border-left-color: var(--muted); } .box.example > .label { color: var(--muted); }
+  .box.warn { border-left-color: var(--warn); } .box.warn > .label { color: var(--warn); }
+  .qa { margin-top: 12px; }
+  .qa .q { font-weight: 600; margin: 0; }
+  .qa .a { margin: 4px 0 0; }
+  .field { margin-top: 8px; }
+  .field b { font-weight: 600; }
+
+  pre { font-family: var(--font-mono); font-size: 0.86rem; line-height: 1.5; background: var(--code-bg); padding: 12px 14px; border-radius: 6px; overflow-x: auto; margin: 12px 0 0; max-width: 100%; }
+  .scroll { overflow-x: auto; margin-top: 14px; max-width: 100%; }
+  table { border-collapse: collapse; font-size: 0.9rem; min-width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { border-bottom: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { font-weight: 600; color: var(--muted); font-size: 0.8rem; letter-spacing: 0.03em; }
+  td.num, th.num { text-align: right; }
+
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; margin-top: 14px; }
+  .flow div { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; font-size: 0.88rem; flex: 1 1 140px; min-width: 0; }
+  .flow div.arrow { flex: 0 0 auto; border: 0; background: none; padding: 8px 0; color: var(--muted); align-self: center; }
+  .tag { display: inline-block; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.05em; padding: 1px 7px; border-radius: 4px; border: 1px solid currentColor; vertical-align: 1px; }
+  .tag.p { color: var(--muted); } .tag.n { color: var(--accent); } .tag.a { color: var(--skeptic); }
+  .big { font-family: var(--font-head); font-size: 1.05rem; font-weight: 700; }
+  .status-done { color: var(--check); font-weight: 600; } .status-run { color: var(--skeptic); font-weight: 600; } .status-open { color: var(--warn); font-weight: 600; }
+
+  @media (max-width: 560px) { nav.toc ol { columns: 1; } h1 { font-size: 1.7rem; } }
+  @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Promoter Negatives, explained from zero</h1>
+  <p class="lede">One document that takes you from "what is DNA" to "what we have found, what is still open, and why every choice was made". It assumes you know computer science and high-school biology, and nothing else.</p>
+  <p class="meta">State of the project on 28 November 2026, evening. Reading time about an hour. Every number comes from the project's own logs. Where something is not finished or not proven, the text says so.</p>
+
+  <nav class="toc" aria-label="Parts of this document">
+    <strong>Parts</strong>
+    <ol>
+      <li><a href="#sixty">The project in sixty seconds</a></li>
+      <li><a href="#biology">The biology you need</a></li>
+      <li><a href="#ml">The machine learning you need</a></li>
+      <li><a href="#problem">The problem: how to make the fakes</a></li>
+      <li><a href="#recipes">The four kinds of fake</a></li>
+      <li><a href="#matching">Checking that the fakes are fair</a></li>
+      <li><a href="#learnable">Can a network learn it?</a></li>
+      <li><a href="#experiment">The 10-networks experiment</a></li>
+      <li><a href="#explain">Opening the black box</a></li>
+      <li><a href="#stats">Deciding whether a difference is real</a></li>
+      <li><a href="#status">Where we are and what is open</a></li>
+      <li><a href="#register">Every choice, its reason and its alternative</a></li>
+      <li><a href="#glossary">Glossary</a></li>
+    </ol>
+  </nav>
+
+  <div class="box example">
+    <p class="label">How to read the boxes</p>
+    <p><b>Tiny example</b> (grey): a toy version small enough to do by hand. <b>Why we picked this</b> (teal): a choice we made, the reason, and what the alternative would have meant. <b>Skeptic's corner</b> (amber): the questions a doubtful reader should ask, with answers. <b>Checkpoint</b> (green): what you should be able to say before moving on.</p>
+    <p>Who made a choice is tagged: <span class="tag p">PROPOSAL</span> the written research plan fixed it, <span class="tag n">NICHOLAS</span> the project owner decided, <span class="tag a">AI ASSISTANT</span> the AI coding assistant (Claude Code) chose it alone while working, and it was logged for review.</p>
+  </div>
+</header>
+
+<main>
+
+<!-- ============================================================ -->
+<h2 id="sixty">The project in sixty seconds</h2>
+
+<p>Genes are switched on at specific places in DNA called <b>promoters</b>. A computer program can be trained to spot promoters. To train it you need two piles of examples: real promoters, and fake ones (stretches of DNA that are not promoters). Nobody agrees on the right way to make the fakes.</p>
+<p>Our suspicion is that <b>the way the fakes are made changes what the program learns to look at</b>. An easy fake lets the program cheat, for example by counting letters, and a cheating program learns nothing about promoters. So we built two kinds of fake on purpose. <b>Recipe C</b> scrambles real promoters. <b>Recipe D</b> takes real DNA from elsewhere in the genome that looks statistically like a promoter, so there is nothing easy to count.</p>
+<p>We train <b>10 small neural networks on each</b>, then ask every network which letters of DNA it relies on, and test whether C-trained networks and D-trained networks rely on the same patterns about as much as two networks of the same kind do.</p>
+
+<table>
+<thead><tr><th>Step</th><th>Status today</th></tr></thead>
+<tbody>
+<tr><td>Real promoters, data split, both fake recipes built and checked</td><td class="status-done">Done</td></tr>
+<tr><td>Check that a network can learn D at all</td><td class="status-done">Done, with a disclosed deviation</td></tr>
+<tr><td>Train 10 networks on C and 10 on D</td><td class="status-done">Done (20 networks)</td></tr>
+<tr><td>Ask each network which positions it relies on</td><td class="status-run">Running (finishes about 23:10)</td></tr>
+<tr><td>The statistical test of the main hypothesis (C versus D)</td><td class="status-open">Not run yet, on purpose</td></tr>
+<tr><td>Motif discovery as a second look</td><td class="status-open">Not rerun yet</td></tr>
+<tr><td>Paper</td><td class="status-open">Not written</td></tr>
+</tbody></table>
+
+<!-- ============================================================ -->
+<h2 id="biology">The biology you need</h2>
+
+<h3>Why DNA is like text</h3>
+<p>DNA is a very long string over an alphabet of four letters: <span class="mono">A</span>, <span class="mono">C</span>, <span class="mono">G</span>, <span class="mono">T</span>. The human genome is about three billion letters, split over 24 chromosomes (1 to 22, X and Y). Parts of it are <b>genes</b>, which are recipes for proteins. A cell does not read the whole genome at once. It copies one gene into a temporary message (RNA), and the proteins are built from the message. The copying is called <b>transcription</b>.</p>
+
+<h3>What a promoter is</h3>
+<p>Transcription has to start at the right place. The place where copying begins is the <b>transcription start site</b> (TSS). Think of it as the line where <span class="mono">main()</span> begins. The stretch of DNA right around it, where the copying machinery lands, is the <b>promoter</b>. It works like a landing strip with signs on it.</p>
+<p>The signs are short recurring letter patterns that specific proteins recognise. A pattern like that is a <b>motif</b>. One famous example is the <b>TATA box</b>, the pattern <span class="mono">TATAAA</span>, found about 30 letters before the start site in some promoters. About one in six promoters in our data has one.</p>
+<p>Scientists keep public dictionaries of known motifs. We use one called <b>JASPAR</b> (about 1,000 motifs for vertebrates). We also use <b>EPDnew</b> (a database of 29,598 experimentally confirmed human promoters) and <b>GENCODE</b> (a catalogue of all known human genes and their start sites).</p>
+
+<h3>Three letter statistics that will matter a lot</h3>
+<ul>
+<li><b>GC content:</b> the share of letters that are G or C. Promoters are usually richer in G and C than the average stretch of the genome.</li>
+<li><b>CpG:</b> the two-letter pair "C then G" (the "p" stands for the chemical link between them). Promoters often have many of them.</li>
+<li><b>Repeats:</b> stretches that look like copies of common DNA fragments scattered around the genome. They make up a large share of the genome. Promoters have a typical repeat share, and random DNA has a different one.</li>
+</ul>
+
+<div class="box example">
+<p class="label">Tiny example: one toy promoter</p>
+<p>The real data uses 601 letters: 300 before the start site, the start site, 300 after. Here is a toy with 12 letters. The bar marks the start site.</p>
+<pre>C G C G T A | T A A A G C
+              ^ start site</pre>
+<p>GC content: the letters C, G, C, G, G, C are 6 of 12, so 50%. CpG pairs: "CG" appears twice. TATA box: there is a <span class="mono">TATAAA</span> right after the bar (a toy one, in the wrong place on purpose, only to show what a motif looks like).</p>
+</div>
+
+<div class="box check">
+<p class="label">Checkpoint</p>
+<p>You should be able to say: DNA is a four-letter text. A promoter is the stretch around the place where a gene starts being copied. Promoters contain short patterns (motifs) that proteins recognise. GC content, CpG pairs and repeats are three ways to describe a stretch's make-up.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="ml">The machine learning you need</h2>
+
+<h3>The task: a function from a sequence to a score</h3>
+<p>A <b>classifier</b> is a function. You give it a 601-letter window and it returns a score. High means "looks like a promoter", low means "does not". To build it you show it many windows with the right answer attached. The windows that are promoters are the <b>positives</b>. The windows that are not are the <b>negatives</b> (we also call them <b>fakes</b>). This is ordinary supervised learning, and the part that matters here is where the negatives come from.</p>
+
+<h3>The model: a bank of pattern detectors</h3>
+<p>The model we use is a <b>convolutional neural network</b> (CNN). Picture a bank of rubber stamps, each carrying a short pattern, say 7 letters wide. Slide one stamp along the sequence one position at a time and, at each position, record how well the stamp matches. That gives one strip of match values per stamp. The network <b>learns</b> what the stamps should look like. A final layer then combines the strips into one score. A stamp that learned <span class="mono">TATAAA</span> would light up on a TATA box.</p>
+
+<h3>How we know whether it works: three piles of data and one number</h3>
+<ul>
+<li><b>Training set:</b> the examples the network learns from.</li>
+<li><b>Validation set:</b> examples used to decide when to stop training. Past a point, the network starts memorising the training examples (<b>overfitting</b>) and gets worse on new ones.</li>
+<li><b>Test set:</b> examples used once, at the end, to report the score. It is held back like a final exam.</li>
+</ul>
+<p>The score we report is <b>AUROC</b>. Here is the idea first: take one real promoter and one fake at random. AUROC is how often the program scores the real one higher.</p>
+
+<div class="box example">
+<p class="label">Tiny example: AUROC by hand</p>
+<p>Three real windows score 0.9, 0.7, 0.4. Three fakes score 0.8, 0.3, 0.2. There are 3 × 3 = 9 real-versus-fake pairs. The real one wins in these: 0.9 beats all three fakes (3 wins), 0.7 beats 0.3 and 0.2 but not 0.8 (2 wins), 0.4 beats 0.3 and 0.2 but not 0.8 (2 wins). That is 7 of 9, so AUROC = 0.78.</p>
+<p>0.50 means guessing. 1.00 means never wrong. Unlike plain accuracy, it needs no cut-off and does not care how many positives and negatives there are.</p>
+</div>
+
+<h3>Seeds: why one trained network is not enough</h3>
+<p>A network starts from random numbers, so every training run ends in a slightly different network, even on identical data. The starting point is set by a <b>seed</b>. Two networks of the same kind trained from different seeds will not do exactly the same thing. That run-to-run difference is the <b>noise floor</b>. Any claim that "recipe C and recipe D networks differ" must beat that noise, which is why the project trains <b>10 networks per recipe</b> and compares networks with networks.</p>
+
+<div class="box skeptic">
+<p class="label">Skeptic's corner</p>
+<div class="qa"><p class="q">"Why not just look up the TATA box? Promoters are known sequences."</p>
+<p class="a">Only some promoters have a TATA box. Most are marked by a mixture of weaker patterns and by their general make-up, and nobody has a complete list of rules. A classifier can combine hundreds of weak cues. The point of this project is not to build a better detector. It is to ask what the detectors learn from, depending on how their training fakes were built.</p></div>
+<div class="qa"><p class="q">"Is a score of 0.96 not simply better than 0.79?"</p>
+<p class="a">Only on the same test. A score is a property of the model and its exam together. If the fakes in the exam are easy, a high score tells you the exam was easy. This is the central point of the next part.</p></div>
+</div>
+
+<div class="box check">
+<p class="label">Checkpoint</p>
+<p>You should be able to say: a classifier turns a window into a score. A CNN is a bank of learned stamps slid along the sequence. We judge it on a held-back test set with AUROC, where 0.5 is guessing. Different seeds give different networks, and that spread is the noise floor.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="problem">The problem: how to make the fakes</h2>
+
+<h3>The world without care: the guard who learned the paper</h3>
+<p>Imagine you are training a guard to spot fake banknotes. Every real note you show him is on good paper. Every fake you give him happens to be printed on cheap grey paper, because that was lying around. He becomes perfect on your exam. He has learned "grey paper means fake" and nothing about the design of a banknote. Put a well-made fake in front of him and he fails. In machine learning this is <b>shortcut learning</b>: the model finds a feature that separates the classes in your data but is not the thing you cared about.</p>
+
+<div class="box example">
+<p class="label">Tiny example: the same trap in DNA</p>
+<p>Say real promoters average 60% G or C. You make fakes by cutting random pieces from the genome, which average 41%. A program that only counts G and C letters separates them well. In the published test files of a recent study (Hadad et al., 2026) the real numbers are 0.597 versus 0.415, and counting G and C alone gives AUROC 0.88. The program scores high and has learned nothing about promoters.</p>
+</div>
+
+<h3>The research question</h3>
+<p>The proposal states it like this: <i>after closely matching negative examples on GC content, CpG frequency, repetitive DNA and regional composition, do CNN promoter classifiers trained with scrambled promoter-derived negatives (Recipe C) learn different motif families from those trained with natural genomic negatives (Recipe D), beyond ordinary variation between training runs?</i></p>
+<p>Said plainly: we <b>change one thing</b> (how the fakes are made, C or D). We <b>hold fixed</b> the real promoters, the split, the network type and the training settings. We <b>measure</b> which patterns the trained networks rely on, and we compare that difference with the run-to-run noise.</p>
+
+<h3>The hypotheses and what each outcome would mean</h3>
+<ul>
+<li><b>H1 (the main one):</b> networks trained on C and networks trained on D rely on the same motif families, within a margin set in advance. It is framed as <b>equivalence</b>: "no meaningful difference".</li>
+<li><b>H2 (exploratory):</b> the C-versus-D difference is larger in GC-rich promoters than in GC-poor ones.</li>
+<li><b>H3 (optional):</b> CNNs and a transformer model respond to the choice of fakes in a similar way. We dropped this one (see the register).</li>
+</ul>
+<p>The test has three possible outcomes: <b>Different</b> (the recipes lead to different patterns), <b>Same</b> (within the margin), or <b>Inconclusive</b> (too noisy to say). All three are reportable. Part 10 explains how they are decided.</p>
+
+<div class="box why">
+<p class="label">Why we picked this</p>
+<div class="field"><b>Picked:</b> compare a scrambled fake (C) against a natural, composition-matched fake (D).</div>
+<div class="field"><b>Why:</b> they fail in opposite ways. C keeps every letter and short-pair count of a real promoter but destroys longer structure. D keeps natural long structure but is a different piece of DNA. If the networks learn the same things from both, the choice of fake does not matter. If not, it does. <span class="tag p">PROPOSAL</span></div>
+<div class="field"><b>Instead:</b> compare random fragments against promoters (what many papers do). That would mostly measure the composition shortcut above. The proposal says matching on G, C and repeats alone "would add little" to what other papers already did.</div>
+</div>
+
+<div class="box skeptic">
+<p class="label">Skeptic's corner</p>
+<div class="qa"><p class="q">"Has nobody studied negative sets before? Is this new?"</p>
+<p class="a">Others have. The proposal says it does not claim to be first (it names TSProm, Tourne et al. and Hadad et al., all 2026). The contribution it claims is narrow: a controlled C-versus-D comparison with composition matched at several levels, a run-to-run noise baseline, and an equivalence test. A literature search in this project (2021 or later sources only) found no paper that builds composition-matched, regulatory-free human promoter negatives and reports an AUROC for them. A search that finds nothing is not proof of novelty.</p></div>
+<div class="qa"><p class="q">"Why would C and D differ at all? And why test for 'the same'?"</p>
+<p class="a">A fair challenge, and it is raised in the project's own review notes. C only shuffles inside 100-letter blocks, so a network may learn "real DNA versus scrambled DNA" and not "promoter versus not". That is a hypothesis, not a fact, and we have a measurement that supports it: a plain program that counts 3-letter patterns separates genome windows from their own scrambled copy at AUROC 0.87, with no promoter involved. Earlier work also suggests the fakes matter, so framing H1 as "the same" may be too hopeful. The equivalence test is the check on that. Whether to also state an expected direction is still an open decision.</p></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="recipes">The four kinds of fake</h2>
+
+<p>The study builds two fakes of its own (C and D) and rebuilds the two kinds used in the published Hadad et al. 2026 study (HS and HF) so we can compare. Everything is made for the same 9,174 real promoters, so every comparison is like for like.</p>
+
+<div class="scroll"><table>
+<thead><tr><th>Name</th><th>How the fake is made</th><th>Banknote version</th><th>Matched on make-up?</th></tr></thead>
+<tbody>
+<tr><td><b>C</b> (ours)</td><td>Take the real promoter and shuffle its letters inside blocks, keeping letter counts and two-letter pair counts</td><td>Cut up a real note and re-glue the pieces</td><td>Yes, inside each block</td></tr>
+<tr><td><b>D</b> (ours)</td><td>Take real, untouched DNA from elsewhere that matches the promoter on 96 make-up measurements</td><td>Print the fake on the same paper</td><td>Yes, on purpose</td></tr>
+<tr><td><b>HS</b> (Hadad)</td><td>Shuffle 8 of 25 small chunks (24 letters each) of the promoter</td><td>Cut up part of the note</td><td>No</td></tr>
+<tr><td><b>HF</b> (Hadad)</td><td>A random stretch from the same chromosome, at least 600 letters from any promoter</td><td>Whatever paper was lying around</td><td>No</td></tr>
+</tbody></table></div>
+
+<h3>Recipe C in one worked example</h3>
+<div class="box example">
+<p class="label">Tiny example: a block shuffle that keeps the pair counts</p>
+<p>The real recipe cuts the 601-letter window into 6 blocks (1 to 100, 101 to 200, 201 to 300, 301 to 401, 402 to 501, 502 to 601) and shuffles inside each. Here is one 8-letter block.</p>
+<pre>before:  A C G T C G A T     two-letter pairs: AC, CG, GT, TC, CG, GA, AT
+after:   A T C G A C G T     two-letter pairs: AT, TC, CG, GA, AC, CG, GT</pre>
+<p>Same letters (two of each), same pairs (the same seven, listed in a different order), same number of CpG pairs (two). The order of longer patterns is mixed up. In the real recipe the shuffle is done so that every two-letter pair count is kept exactly.</p>
+</div>
+
+<h3>Recipe D in one worked example</h3>
+<div class="box example">
+<p class="label">Tiny example: finding a partner</p>
+<p>The promoter has 50% G or C and two CpG pairs. We search the genome for a real stretch far from any gene start and compare candidates:</p>
+<pre>candidate   GC share   CpG pairs   verdict
+   A          41%         0        too different
+   B          49%         2        close: chosen
+   C          70%         9        too different</pre>
+<p>In the real recipe "close" is judged on 12 numbers at first (G, C, CpG and repeat share, each for the whole window and for each of three zones), and among the windows that are close enough on all 12, the one nearest on 96 numbers is picked. Each window may be used only once.</p>
+</div>
+
+<div class="box why">
+<p class="label">Why we picked this</p>
+<div class="field"><b>Picked:</b> D windows must sit at least 1,000 letters from any known start site, judged against both EPDnew and GENCODE. <span class="tag n">NICHOLAS</span></div>
+<div class="field"><b>Why:</b> EPDnew lists only one start per gene, so a real, unlisted promoter could be sampled as a "fake". GENCODE catalogues more start sites.</div>
+<div class="field"><b>Instead:</b> EPDnew only. It would have raised how many promoters find a partner (about 51% instead of 43% in the first build), but real promoters could have slipped in among the fakes, which would poison the comparison. The option stays as a fallback to state as a limitation if the supervisors object.</div>
+</div>
+
+<div class="box why">
+<p class="label">Why we picked this</p>
+<div class="field"><b>Picked:</b> build C with a block shuffle that keeps two-letter pair counts. <span class="tag p">PROPOSAL</span></div>
+<div class="field"><b>Why:</b> keeping the pair counts keeps the G, C and CpG make-up almost exactly, so the shuffled fake cannot be told apart by counting letters. A side measurement also builds a version that keeps three-letter counts, to see which patterns survive. No network is trained on it. <span class="tag n">NICHOLAS</span></div>
+<div class="field"><b>Instead:</b> shuffle the whole window freely. Letter counts stay, pair counts do not, and the make-up shortcut returns. Or keep three-letter counts for the main recipe: a stricter fake, but it was judged a side measurement only.</div>
+</div>
+
+<div class="box skeptic">
+<p class="label">Skeptic's corner</p>
+<div class="qa"><p class="q">"A natural stretch of genome might secretly be a promoter or another regulatory region. Doesn't that contaminate D?"</p>
+<p class="a">We checked this. Windows from D touch an ENCODE catalogue entry for a candidate regulatory element 46.2% of the time. Random genome windows do so 22.0% of the time, and real promoters 76.4%. That is more than random, which is expected, since D is picked to resemble promoters. But when a trained network scores those touching windows, it does not give them higher scores than the rest (0.404 against 0.407, p = 0.58). So removing them would not change the AUROC. This is a validation-set diagnostic, not a guarantee.</p></div>
+<div class="qa"><p class="q">"Why are HS and HF in the study at all? The proposal said Hadad's recipes are not retrained."</p>
+<p class="a">True, and the project records the departure (deviation 13). The reason: the supervisors asked why Hadad's recipes were not simply used, and having them trained on the same promoters turns the study into a 2 by 2 comparison (scrambled or natural, original or ours). Keeping them costs little because they were already built. They are described in the paper in a sentence or two. Nicholas decided to keep them and to recreate them exactly as published, weaknesses included. <span class="tag n">NICHOLAS</span></p></div>
+</div>
+
+<div class="box check">
+<p class="label">Checkpoint</p>
+<p>You should be able to say: C is a block-shuffled copy of the promoter, D is real DNA from elsewhere matched on make-up, HS and HF are the two simpler fakes of a published study. The reason for having two careful fakes is that each protects against a different cheat.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="matching">Checking that the fakes are fair</h2>
+
+<h3>Why check at all</h3>
+<p>If D differs from the real promoters in make-up, any difference in what the networks learn could just be the make-up again, and the experiment would be spoiled. So before any network is trained, the fakes must pass numeric tests. The proposal sets the limits in advance, in two strictness levels (a strict "Tier 1" and a looser "Tier 2").</p>
+
+<div class="scroll"><table>
+<thead><tr><th>Test</th><th>In plain words</th><th>Strict limit</th><th>Looser limit</th></tr></thead>
+<tbody>
+<tr><td>Standardised difference of means</td><td>How far apart the average make-up numbers are, in units of the normal spread</td><td>0.05</td><td>0.10</td></tr>
+<tr><td>Distribution shape</td><td>Do the whole spreads match, not only the averages</td><td>0.04</td><td>0.08</td></tr>
+<tr><td>Two-letter pairs</td><td>The 16 pair frequencies compared</td><td>0.10</td><td>0.20</td></tr>
+<tr><td>Lookalike-spotter</td><td>A program that sees only make-up tries to tell real from fake. Its AUROC must stay near 0.5</td><td>0.53</td><td>0.55</td></tr>
+<tr><td>Coverage</td><td>Share of promoters that found a partner</td><td>90%</td><td>70%</td></tr>
+</tbody></table></div>
+
+<div class="box example">
+<p class="label">Tiny example: the "standardised difference"</p>
+<p>Real promoters average 50% G or C with a spread (standard deviation) of 10 points. The fakes average 52%. The difference is 2 points, which is 2 / 10 = 0.2 spreads. The strict limit would be 0.05, so this would fail. We use spreads so that every make-up number, whatever its units, can be judged by one rule.</p>
+</div>
+
+<h3>What happened, in order</h3>
+<div class="flow">
+<div><b>Freeze the rules</b><br>limits and steps are locked before any D is built</div><div class="arrow">→</div>
+<div><b>Build D for all promoters (v1)</b><br>fails</div><div class="arrow">→</div>
+<div><b>Look for the cause</b><br>a weaker start-site rule does not fix it</div><div class="arrow">→</div>
+<div><b>Redesign (v2)</b><br>only the lowest-GC 40%, a closer match, a bias correction</div><div class="arrow">→</div>
+<div><b>v2 passes the looser level</b></div>
+</div>
+
+<h3>Version 1 failed, and why that was no surprise</h3>
+<p>With all 29,597 promoters, only <b>17 of 100</b> promoters found a partner at the strict level and <b>43 of 100</b> at the looser one (70 needed). The make-up of the partners that were found still differed in two-letter pairs, and a make-up-only program separated real from fake at <b>0.703</b> (the limit was 0.55). The reason is simply a supply problem. Promoters rich in G and C (many are CpG-island promoters) have few natural look-alikes: in the richest quarter only 6% found a partner. The genome just does not contain enough GC-rich 601-letter stretches that are far from genes. Loosening the distance rule did not solve it: the best case was 51 of 100.</p>
+<p>The pilot run had already predicted this, before the rules were locked. The AI assistant locked them anyway and ran the build, because it had been told to keep going and a way out of a failing pilot is a scientific choice that belongs to the project owner. Nicholas has since said the assistant should do the same in future when he is not there to supervise. <span class="tag a">AI ASSISTANT</span></p>
+
+<h3>Version 2: what changed</h3>
+<ol>
+<li><b>Only the lower-GC 40% of promoters</b> (GC at or below 0.594, which is 11,906 of the 29,597). The study no longer says anything about CpG-island-rich promoters.</li>
+<li><b>Closer matching:</b> among the windows inside the 12-number tolerance, choose the one nearest on all 96 measurements (adds the two-letter pair frequencies per zone and the profile along the window).</li>
+<li><b>Bias correction:</b> measure the leftover average bias per GC quarter (for example the chosen windows have two fewer CpG pairs on average than their promoters), nudge each promoter's target the opposite way, reselect, and repeat until the largest bias is 0.05 or less.</li>
+</ol>
+<p><b>Result:</b> 9,174 promoters (77 of 100 of the 11,906) found a partner. The make-up-only program now scores <b>0.495</b>, a coin flip. v2 passes the looser level, not the strict one (the strict build covered only 38 of 100).</p>
+<p>Those 9,174 promoters are the <b>study set</b>. Each has a real window, a C fake and a D fake. They are split into train (5,899), validation (1,483) and test (1,792) promoters, with near-twin promoters always kept on the same side.</p>
+
+<div class="box warn">
+<p class="label">An important caveat about the 0.495</p>
+<p>The bias correction tunes D on the same 96 numbers that the lookalike-spotter reads. So a score of 0.495 partly shows that the tuning worked, not that D is perfect. The independent check is a different, simpler program that counts 3-letter patterns. It gets 0.589 on D and 0.877 on C. D is far closer to the real promoters than C, but 0.589 is above a coin flip, so a small difference remains.</p>
+</div>
+
+<div class="box why">
+<p class="label">Why we picked this</p>
+<div class="field"><b>Picked:</b> redesign D into v2 after v1 failed, restricted to the lowest-GC 40%. <span class="tag n">NICHOLAS</span></div>
+<div class="field"><b>Why:</b> v1 failed on supply, and no rule could fix that for GC-rich promoters. The 40% cut came from a rule: the largest cut that still left a 5-point safety margin on coverage (at 45% the margin fails, at 50% the richest quarter falls under its own 50% floor). The "5 points" is an AI-assistant choice. <span class="tag a">AI ASSISTANT</span></div>
+<div class="field"><b>Instead:</b> (a) drop D and compare only the Hadad fakes. That would remove the study's central contrast. (b) Loosen the limits until v1 passes. That defeats the purpose of fixing them in advance. (c) Match fewer values. That reopens the make-up shortcut.</div>
+<div class="field"><b>Cost:</b> the claim narrows to promoters with GC at or below 0.594 that found a partner (9,174). It is logged as deviation 10, because the redesign came after v1 was graded.</div>
+</div>
+
+<div class="box why">
+<p class="label">Why we picked this</p>
+<div class="field"><b>Picked:</b> search for D candidates by sliding a window along the genome every 100 letters, so that candidate windows overlap. The final fakes still never overlap one another. <span class="tag a">AI ASSISTANT</span> (logged as deviation 6)</div>
+<div class="field"><b>Why:</b> the proposal's plan, cutting the genome into separate blocks, gave a candidate to only 10.6 of 100 promoters, and to none in the richest quarter.</div>
+<div class="field"><b>Instead:</b> separate blocks as in the proposal. It would have failed before it started. The literature check found no paper that states this as a method. The software ChromBPNet uses overlapping windows by default, so the accurate wording in the paper is "the default in ChromBPNet", not "an established method".</div>
+</div>
+
+<div class="box why">
+<p class="label">Why we picked this</p>
+<div class="field"><b>Picked:</b> lock every limit and step before building D. <span class="tag p">PROPOSAL</span></div>
+<div class="field"><b>Why:</b> if you may change the rules after seeing the data, you can always make a bad fake pass. A locked rule means a fail is a fail.</div>
+<div class="field"><b>Instead:</b> adjust as you go. It is faster and it makes every later claim questionable.</div>
+</div>
+
+<div class="box skeptic">
+<p class="label">Skeptic's corner</p>
+<div class="qa"><p class="q">"You redesigned D after v1 failed. Isn't that tuning until it works?"</p>
+<p class="a">It is a post-hoc change, and the project records it as a deviation with the reason, the effect on the claims (smaller population), and a note that it was designed after v1 was graded. Two things limit the damage. The new rule for the cut used only coverage, never the make-up grade. And the claims were narrowed, not widened. The supervisors were told afterwards, not consulted first.</p></div>
+<div class="qa"><p class="q">"What does a 'tier' mean? Why two?"</p>
+<p class="a">Strict is the target. Looser is the fallback if the strict build cannot be reached. The ladder was set in advance: build at strict, and if that fails, rebuild once at looser, and stop. v2 reached the looser level, and the paper says so.</p></div>
+</div>
+
+<div class="box check">
+<p class="label">Checkpoint</p>
+<p>You should be able to say: we checked the fakes against numeric limits fixed in advance. D for all promoters failed because GC-rich promoters have few natural look-alikes. D was rebuilt for the lowest-GC 40%, giving 9,174 promoters that pass the looser level. The 0.495 is partly circular, and the independent check says D is much closer than C but not perfect.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="learnable">Can a network learn it?</h2>
+
+<h3>Why this test exists</h3>
+<p>There is no point explaining what a network learned if it learned almost nothing. The proposal therefore asks for a learning check before the explanation stage: a network trained on a recipe should reach AUROC <b>0.80</b> on that recipe's own test data. A run below 0.80 does not enter the explanation analysis.</p>
+
+<h3>The first answer was "not really", and what we tried</h3>
+<p>The first small networks scored 0.63 on D (and 0.92 on C), and a larger three-layer one 0.68 (and 0.93). The question was why. Each idea was tested separately:</p>
+
+<div class="scroll"><table>
+<thead><tr><th>Idea</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Too little data?</td><td>Doubling the training data gives about +0.016 to +0.04. Real, but slow.</td></tr>
+<tr><td>Too few fakes per promoter?</td><td>Up to 4.4 fakes per promoter: 0.665 to 0.684, within noise. A plain 5-letter counting program already gets 0.697.</td></tr>
+<tr><td>Are some "fakes" really hidden promoters near start sites?</td><td>No. Distance to the nearest known start shows no link to the score (+0.007).</td></tr>
+<tr><td>Does knowing <i>where</i> a pattern sits help?</td><td>Yes. A simple program that counts patterns region by region reaches 0.77 to 0.79. A network built the same way reaches about 0.79.</td></tr>
+<tr><td>Where is the signal?</td><td>Sharply at the start site. Just the two letters either side of the start site, 16 numbers in all, give 0.800. The pair "CA" sits there in 38.6 of 100 real promoters and 6.4 of 100 D fakes. This fits biology, so we do not call it a leak. It also means a bare 0.80 could be reached by reading two letters.</td></tr>
+</tbody></table></div>
+
+<div class="box example">
+<p class="label">Tiny example: pooling inside regions</p>
+<p>Cut the 561-letter window into 12 slices. For each pattern-detector, record its best match and its average match <i>per slice</i>. A TATA-like detector that fires in slice 4 and one that fires in slice 9 then leave different footprints, and the final layer can learn "TATA-like near slice 4 means promoter". Without slices, the network only knows <i>whether</i> the pattern occurs anywhere, not where.</p>
+</div>
+
+<h3>Four improvement ideas, a literature search, and a pivot</h3>
+<p>With a 4-idea budget, each declared with a prediction before it ran, nothing reached 0.80. The best, averaging predictions over shifted views, got 0.7993 (short by 0.0007). A deeper network was worse on validation, averaging weights gained only +0.0014, and extra fakes gained +0.0049 against a required +0.005. A literature search found no ready-made better recipe for composition-matched human promoter negatives, and a second search that included non-genomic ideas recommended nothing.</p>
+<p>So the project <b>kept D exactly as it was</b> and the 0.80 bar was handled by a disclosed deviation. The bar was first written down as lowered to 0.75, after the result was known (deviation 12, 27 November). Section 11 explains the choice that is now open.</p>
+
+<h3>The networks that were tested, side by side</h3>
+<p>All on the same fixed split, same data, D only (three seeds per cell for the diagnosis).</p>
+<div class="scroll"><table>
+<thead><tr><th>Network</th><th class="num">Layers</th><th class="num">Parameters</th><th class="num">D test AUROC</th></tr></thead>
+<tbody>
+<tr><td><b>wide_12</b> (chosen)</td><td class="num">1</td><td class="num">13,569</td><td class="num">0.789 (10 runs)</td></tr>
+<tr><td>deep_12</td><td class="num">2</td><td class="num">34,977</td><td class="num">0.791 (3 runs)</td></tr>
+<tr><td>Full-size, 12 regions</td><td class="num">3</td><td class="num">196,289</td><td class="num">0.705 (10 runs)</td></tr>
+<tr><td>Full-size, no regions (early pilot)</td><td class="num">3</td><td class="num">193,473</td><td class="num">0.683 (1 run)</td></tr>
+</tbody></table></div>
+<p>A 2 by 2 diagnosis crossed the networks with the two sets of training settings. The network mattered by +0.06 to +0.07. The settings mattered by at most about 0.02. The full-size network peaks early and then overfits (its training error keeps falling while its validation score stays flat). Why it is worse is not separated: it shrinks the window 16 times with two pooling steps before its regions, which blurs the regions, and it has far more parameters than 5,899 training pairs can support. Both fit the result. A test without the pooling steps was not run.</p>
+
+<div class="box why">
+<p class="label">Why we picked this</p>
+<div class="field"><b>Picked:</b> the one-layer network with 12 regions, called <b>wide_12</b>, for the study. <span class="tag n">NICHOLAS</span> (the pivot, deviation 11)</div>
+<div class="field"><b>Why:</b> it is the only candidate on record that learns D close to the bar, it is small enough for the explanation stage to be tractable, and its history is fully documented. The proposal fixes no network design and does not say how the network pools.</div>
+<div class="field"><b>Instead:</b> (a) the full-size three-layer network. It fails the bar at every setting we tried (best single run 0.74), so no D model could be explained without waiving the rule. (b) <b>deep_12</b>, two layers. It matched wide_12 on D, so it is a valid alternative if depth matters. It is held in reserve, and swapping would cost about two hours of training and new paperwork.</div>
+<div class="field"><b>Cost:</b> the network was found on D with test scores in view, and that test split is the same split used here. So the test scores are optimistic. The paper must say so.</div>
+</div>
+
+<div class="box why">
+<p class="label">Why we picked this</p>
+<div class="field"><b>Picked:</b> compute on the laptop, and compute the full-size network's convolutions as a matrix multiplication. <span class="tag n">NICHOLAS</span> (laptop), <span class="tag a">AI ASSISTANT</span> (matmul)</div>
+<div class="field"><b>Why:</b> the school GPU servers are no longer available. torch's built-in convolution is very slow on this laptop's chip (under 1 billion operations per second against about 160 for a matrix multiplication). The same arithmetic written as "unfold every window into a row, multiply by the stamp table" ran a training step about 8 times faster. The notebook proves the two versions give the same output (differences around 1e-6) before it trains anything.</div>
+<div class="field"><b>Instead:</b> the standard convolution. It would have taken about 8 hours for the 20 full-size runs instead of 49 minutes.</div>
+</div>
+
+<div class="box skeptic">
+<p class="label">Skeptic's corner</p>
+<div class="qa"><p class="q">"Is it legitimate to change the pass mark after the result?"</p>
+<p class="a">It is a post-hoc change and no wording makes it otherwise. What makes it defensible is disclosure: the paper states the original bar (0.80), that D missed it in every one of its 10 runs (by about 0.011 on average), and what was done instead. Two ways to word it are on the table. One: lower the bar to 0.75 (all runs pass, but 0.75 has no source). Two: keep 0.80, say plainly that D missed it, and state a deviation that all runs are analysed anyway (no new number needed). Both analyse the same models. The proposal's own rules matter here: at 0.80 no D run is "eligible", and the statistics need at least 8 eligible runs per recipe, so the test could not run as written without a stated deviation. The project owner chose to lower it on 27 November, was later offered the second route, said "keep 0.8", and then withdrew that to reread the progress. <b>No new decision is recorded.</b></p></div>
+<div class="qa"><p class="q">"A one-layer network is hardly 'AI'. Isn't that a weak result?"</p>
+<p class="a">It is a real neural network: learned pattern detectors, trained by gradient descent. It is shallow, and it is small by design: the nearest deeper alternative learns D just as well, and the three-layer network that failed shows that more depth does not help here. The project's weight sits in the question, the 20 trained models, the explanation methods and the statistics. Whether the course rewards model depth is unknown, because the grading rubric has not been seen. The lecturer should be asked.</p></div>
+<div class="qa"><p class="q">"D scores 0.79 and C scores 0.96. Doesn't that just mean D is harder?"</p>
+<p class="a">Yes, and that is a reason, not a flaw. A harder, fairer exam is what D is for. It also means scores cannot compare the recipes. That is why the study compares <i>what the networks learned</i>, not how well they scored.</p></div>
+</div>
+
+<div class="box check">
+<p class="label">Checkpoint</p>
+<p>You should be able to say: the proposal asks a network to reach 0.80 on D before it is explained. D did not get there at first. We found the signal sits at the start site and that region pooling matters, and a one-layer network with 12 regions gets 0.79. The three-layer network does not. The bar was missed by about 0.011 on average, and how to word that is still open.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="experiment">The 10-networks experiment</h2>
+
+<h3>Why 10 networks, not 1</h3>
+<p>You met this above: different seeds give different networks. If you want to say that C-trained and D-trained networks differ, you must first know how much two networks <i>of the same kind</i> already differ. Ten per recipe gives 45 pairs inside each recipe and 100 pairs across the recipes. It is the same logic as measuring something ten times before saying that two things have different weights.</p>
+
+<h3>The results</h3>
+<div class="scroll"><table>
+<thead><tr><th>Recipe</th><th class="num">Runs</th><th class="num">Mean test AUROC</th><th class="num">Spread between runs</th><th class="num">Runs ≥ 0.80</th><th class="num">Runs ≥ 0.75</th></tr></thead>
+<tbody>
+<tr><td><b>C</b></td><td class="num">10</td><td class="num">0.9574</td><td class="num">0.0012</td><td class="num">10</td><td class="num">10</td></tr>
+<tr><td><b>D</b></td><td class="num">10</td><td class="num">0.7886</td><td class="num">0.0025</td><td class="num">0</td><td class="num">10</td></tr>
+</tbody></table></div>
+<p>The runs differ very little from each other, which is good news for the later statistics: a recipe effect will be easy to tell from seed noise. The 20 trained networks are saved on disk for the explanation stage. The networks were trained on the one fixed split (the proposal's design). The earlier 5-fold design, 5 rotations of the data with 3 seeds each, is what produced the 0.7927 figure quoted for D, and was used only for the learning check.</p>
+
+<h3>What the Hadad fakes add</h3>
+<p>Scored in the 5-fold design with the same settings: <b>C 0.960, HS 0.923, HF 0.905, D 0.793</b>. Where does a network look for its signal? The project slid a small window along the sequence and asked how well the 3-letter patterns in each 20-letter stretch separate real from fake:</p>
+<div class="scroll"><table>
+<thead><tr><th>Fake</th><th class="num">Best stretch</th><th class="num">Far from the start (beyond 150 letters)</th></tr></thead>
+<tbody>
+<tr><td>D</td><td class="num">0.696, just after the start</td><td class="num"><b>0.507, nothing</b></td></tr>
+<tr><td>C</td><td class="num">0.671</td><td class="num">0.577</td></tr>
+<tr><td>HS</td><td class="num">0.632</td><td class="num">0.605</td></tr>
+<tr><td>HF</td><td class="num">0.780</td><td class="num">0.617</td></tr>
+</tbody></table></div>
+<p>D is the only fake that gives itself away nowhere except at the start site. That fits the idea that matching removes shortcuts. It does not prove it, because the map only looks at local 3-letter counts. A literature search found related work (Hadad et al. 2026 plot a position profile per fake type) but nothing that measures AUROC per stretch, so this might be a small finding in its own right. A missing hit is not proof that it is new.</p>
+<p>One prediction was wrong: HF scored 0.905 where 0.94 to 0.99 had been predicted. A possible reason is that in our low-GC population the random fragments are less different from the promoters in G and C than in Hadad's files. This is an untested guess.</p>
+
+<div class="box why">
+<p class="label">Why we picked this</p>
+<div class="field"><b>Picked:</b> one fixed split and 10 seeds per recipe for the headline, and 5-fold only for the learning check. <span class="tag p">PROPOSAL</span> (10 seeds) / <span class="tag a">AI ASSISTANT</span> (5-fold for the check)</div>
+<div class="field"><b>Why:</b> the statistics need independent runs. A run is independent if it is a separate network on the same data. In 5-fold, runs share most of their training data, so they are not independent.</div>
+<div class="field"><b>Instead:</b> 5 folds times 3 seeds (15 "runs") as the statistical design. It looks like more runs but counts as fewer independent ones.</div>
+</div>
+
+<div class="box why">
+<p class="label">Why we picked this</p>
+<div class="field"><b>Picked:</b> random shifts of up to 20 letters in training. <span class="tag p">PROPOSAL</span></div>
+<div class="field"><b>Why:</b> shifting stops the network memorising the exact position of the start site. The value 20 has no deeper justification and is logged as a weakness. A test with shifts of 0, 5, 10, 20 and 40 was offered and not run.</div>
+<div class="field"><b>Instead:</b> no shift. Cheaper, but a network could pass by finding the start site's exact letter position.</div>
+</div>
+
+<div class="box skeptic">
+<p class="label">Skeptic's corner</p>
+<div class="qa"><p class="q">"Did you tune on the test data?"</p>
+<p class="a">Partly, and the project says so. The network design was found on D while test scores were visible (about 25 trial fits had their test AUROC read during two days). The test split used for the 10 runs is the same split. So the scores are not a clean estimate. The explanation stage does not use the scores for any choice, which limits the harm to the performance numbers.</p></div>
+<div class="qa"><p class="q">"Did you write down predictions first or fit the story afterwards?"</p>
+<p class="a">Predictions were written before every run since the learning check, and the misses were kept in the log: the full-size D score came in lower than predicted, HF came in lower, within-recipe agreement came in higher than predicted. A prediction that was right was not rewarded, and one that was wrong was not hidden.</p></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="explain">Opening the black box</h2>
+
+<h3>Why scores are not enough</h3>
+<p>Scores say how well a network separates real from fake. They do not say <i>what it looks at</i>. The study's question is about what is learned, so we must ask the networks which letters they rely on. Without that, we would have two scores and no way to tell whether two networks do the same thing for the same reasons.</p>
+
+<h3>Step 1: how to ask a network which positions matter</h3>
+<p>The idea is to damage the input and watch the score. If you change one letter and the promoter score barely moves, that position did not matter to the network. If the score collapses, it did.</p>
+<div class="box example">
+<p class="label">Tiny example: one position at a time</p>
+<p>Take the sequence <span class="mono">TATAAA</span> that the network scores at 2.0. Swap each position to each of the other three letters and record the new score.</p>
+<pre>position 1 (T):  becomes A, C, G  → scores 1.2, 1.0, 1.1   drops 0.8, 1.0, 0.9   mean drop 0.9
+position 4 (A):  becomes C, G, T  → scores 1.9, 1.8, 2.0   drops 0.1, 0.2, 0.0   mean drop 0.1</pre>
+<p>The <b>importance</b> of a position is the mean drop over the three swaps. Position 1 matters (0.9), position 4 hardly matters (0.1). Doing this for every position gives an <b>importance map</b>. The official name of the method is <b>in-silico mutagenesis</b> (ISM), "in silico" meaning in the computer.</p>
+</div>
+<p>At full scale: 561 positions, three swaps each, is 1,683 changed copies per promoter. For 1,792 test promoters that is about 3.0 million evaluations per network, roughly 10 minutes on the laptop. All 20 networks plus a control need about 3.5 hours.</p>
+
+<h3>Step 2: how to compare two networks' maps</h3>
+<p>Two networks agree if they put the important positions in the same order. <b>Spearman rank correlation</b> measures exactly that: replace each value by its rank, then ask how well the two rank lists line up.</p>
+<div class="box example">
+<p class="label">Tiny example: Spearman by hand</p>
+<pre>importance, network U:  0.9  0.1  0.5  0.2      ranks 4 1 3 2
+importance, network V:  0.7  0.3  0.4  0.1      ranks 4 2 3 1
+rank differences:                                  0 -1 0 1  → squares 0 1 0 1 → sum 2</pre>
+<p>With 4 positions, the formula is 1 − 6 × 2 / (4 × 15) = 0.8. 1.0 means identical order, 0 means unrelated, −1 means reversed. In the real analysis it is computed for each test promoter across its 561 positions, then averaged over the promoters. That average is the <b>agreement</b> between two networks.</p>
+</div>
+
+<h3>Step 3: a control that knows nothing</h3>
+<p>If two networks agree, is that because they learned something real, or would any two networks agree? To find out we train a <b>control network on shuffled labels</b>: the same data, but the answer attached to each window is randomly reassigned. It has nothing real to learn (its test AUROC is 0.51), and its maps show how much agreement exists by pure chance.</p>
+
+<h3>What we have so far (first look, provisional)</h3>
+<p>The first 224 of the 1,792 promoters are done for every network. The rest are still computing.</p>
+<div class="scroll"><table>
+<thead><tr><th>Pairs of</th><th class="num">How many</th><th class="num">Mean agreement</th><th class="num">Range</th></tr></thead>
+<tbody>
+<tr><td>C network with C network</td><td class="num">45</td><td class="num"><b>0.85</b></td><td class="num">0.838 to 0.870</td></tr>
+<tr><td>D network with D network</td><td class="num">45</td><td class="num"><b>0.60</b></td><td class="num">0.578 to 0.626</td></tr>
+<tr><td>Control with a C network</td><td class="num">10</td><td class="num">0.0005</td><td class="num">-0.003 to 0.005</td></tr>
+<tr><td>Control with a D network</td><td class="num">10</td><td class="num">0.015</td><td class="num">0.011 to 0.020</td></tr>
+</tbody></table></div>
+<p>Networks trained on real labels agree with each other far above the knows-nothing control (by 0.85 for C and 0.59 for D). So the rank correlation is a usable measure: it does see learned structure. Run-to-run noise inside each group is small (spread 0.007 and 0.012), so the gap between C's 0.85 and D's 0.60 is not noise. <b>No C-versus-D comparison has been computed.</b> That is deliberate, and the next box explains why.</p>
+
+<h3>The other route: motifs</h3>
+<p>The proposal's primary method turns importance maps into <b>motifs</b>. A tool called <b>TF-MoDISco</b> groups important stretches into candidate patterns. A second tool, <b>Tomtom</b>, matches each candidate against the JASPAR dictionary of known motifs. Related protein families have similar patterns, so matches are grouped into families, and agreement is the overlap of family lists (Jaccard similarity: shared families divided by all families either network found; three shared out of five distinct families gives 0.60).</p>
+<p>A first small trial of this route <b>failed its pre-set check</b>: it did not rediscover the TATA box, and the control network produced as many "significant" matches as the real one (26 of 26 against 10 of 11). The pre-set rule was fixed before looking, and five follow-up variants were run afterwards and labelled exploratory, because rules decided after a failure cannot count. The network in that trial was a tiny test model, not the 20 networks of this study. The reasons are not settled. They include a weak TATA response in a small model, a TATA label that is not a clean motif label (only 116 of 604 TATA promoters contain a strict TATAWAW), and settings. Because of this, the plan leans on the rank correlation first and runs the motif route as a second look.</p>
+
+<div class="box why">
+<p class="label">Why we picked this</p>
+<div class="field"><b>Picked:</b> rank correlation of importance maps first, motif matching second. <span class="tag n">NICHOLAS</span></div>
+<div class="field"><b>Why:</b> the proposal names the rank correlation as the second agreement measure that "skips the motif-grouping step, so it stays usable when few motifs are recovered". The motif route failed its first trial. The rank route works on the first look.</div>
+<div class="field"><b>Instead:</b> motif matching only. If it had failed again, the study would have had no explanation result at all.</div>
+</div>
+
+<div class="box why">
+<p class="label">Why we picked this</p>
+<div class="field"><b>Picked:</b> explain all 1,792 test promoters with every network. <span class="tag n">NICHOLAS</span></div>
+<div class="field"><b>Why:</b> the proposal assumes 2,000 held-out promoters. Our test set has 1,792, and it is still held out.</div>
+<div class="field"><b>Instead:</b> draw 2,000 from validation plus test (the validation set picked each run's stopping point, so it is not fully held out), or reuse promoters to reach 2,000.</div>
+</div>
+
+<div class="box why">
+<p class="label">Why we picked this</p>
+<div class="field"><b>Picked:</b> compute the C-versus-D comparison only after the gate wording is recorded. <span class="tag a">AI ASSISTANT</span></div>
+<div class="field"><b>Why:</b> the proposal derives the "same" margin from within-recipe pairs only, before any C-versus-D value is used. If the test were run first and the rule chosen afterwards, the choice could be steered by the result.</div>
+<div class="field"><b>Instead:</b> run everything now. It saves a day and invites the doubt that the rule was picked after the result.</div>
+</div>
+
+<div class="box warn">
+<p class="label">What this does and does not show</p>
+<p><b>Tells us:</b> whether two networks respond to the sequence in the same way, and that the measure is not just chance. <b>Does not show:</b> that the shared pattern is a real promoter motif, or anything about what happens in a living cell. ISM describes the <i>model</i>. Agreement could come from shared use of letter composition. That is what the motif step and the proposal's position controls (average G, C and CpG by position, masking the central 100 letters) are for.</p>
+</div>
+
+<div class="box skeptic">
+<p class="label">Skeptic's corner</p>
+<div class="qa"><p class="q">"If two networks agree, couldn't that be because they simply look at the same letters?"</p>
+<p class="a">Partly yes, which is why this is a first look and not a conclusion. The control shows that agreement is not automatic: a network with no learned signal agrees with nothing (about 0.00 to 0.02). But the agreement of the real networks says they respond to the sequence alike, not that they found a promoter motif.</p></div>
+<div class="qa"><p class="q">"C networks agree at 0.85 and D networks at 0.60. Is that already the answer?"</p>
+<p class="a">No. It says C networks are more consistent among themselves than D networks are. The hypothesis is about whether C and D networks agree <i>across</i> recipes as much as they do within one. That number has not been computed, and the statistical machinery in the next part decides what it means.</p></div>
+<div class="qa"><p class="q">"Why was the first explanation trial allowed to fail and be put aside?"</p>
+<p class="a">It was a small mini-run on a tiny network to test the machinery, with the pass rule written down beforehand. It failed honestly and the failure was reported as it was. The project does not tune a failed check until it passes.</p></div>
+</div>
+
+<div class="box check">
+<p class="label">Checkpoint</p>
+<p>You should be able to say: to see what a network relies on, change one letter at a time and watch the score. Two networks agree if their position rankings match. A control network with no signal shows the agreement you get by chance. Our first look says real networks agree far above chance, and C networks agree among themselves more than D networks do. The C-versus-D comparison is not computed yet. The motif route is a second look, not a replacement.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="stats">Deciding whether a difference is real</h2>
+
+<h3>The question this part answers</h3>
+<p>Say C networks agree with each other at 0.85 and D networks at 0.60, and across the recipes they agree at some number. Is that cross number lower than the within numbers by more than noise would produce? The proposal answers with one summary number and two tests.</p>
+
+<h3>The gap G</h3>
+<p>Let A<sub>within</sub> be the average agreement between two networks of the same recipe (C with C and D with D together), and A<sub>between</sub> the average agreement between a C network and a D network. The <b>agreement gap</b> is G = A<sub>within</sub> − A<sub>between</sub>. A positive G means networks from different recipes agree less than networks from the same recipe.</p>
+<div class="box example">
+<p class="label">Tiny example with made-up numbers (not our result)</p>
+<pre>average within C = 0.85     average within D = 0.60     → A_within  = (0.85 + 0.60) / 2 = 0.725
+average between C and D = 0.70                           → A_between = 0.70
+G = 0.725 − 0.70 = 0.025</pre>
+<p>Is 0.025 big or small? Only the noise tells. That is what the tests are for.</p>
+</div>
+
+<h3>Test 1: could chance alone produce this gap? (the permutation test)</h3>
+<p>Imagine the recipe labels meant nothing, so a "C network" and a "D network" were interchangeable. That imagined world is the <b>null world</b>. Take the 20 trained networks, randomly relabel 10 as C and 10 as D, compute G, and repeat for every possible relabelling (there are 184,756). The <b>p-value</b> is the share of relabellings whose gap is at least as large as the one we saw. A small p-value says that a gap this large is rare in the null world. It does <b>not</b> say how likely the hypothesis is, and it does not say the gap is important. Whole networks are relabelled, not pairs, because pairs that share a network are not independent.</p>
+
+<h3>Test 2: is the difference small enough to call "the same"? (equivalence)</h3>
+<p>Failing to find a difference is not evidence of no difference. So H1 is tested the other way round: choose a margin <b>δ</b> in advance, compute a 90% confidence interval for G (by resampling the networks, the "bootstrap"), and call the recipes <b>the same</b> only if the whole interval lies inside −δ to +δ. The proposal fixes δ as half the spread (standard deviation) of the within-recipe agreement values, clipped to between 0.03 and 0.10, computed from within-recipe pairs only, before any C-versus-D value is used. This is called a TOST (two one-sided tests).</p>
+<ul>
+<li><b>Different:</b> the permutation p-value is below 0.05 and the lower end of the 95% interval for G is above 0.</li>
+<li><b>Same:</b> the 90% interval for G lies inside ±δ.</li>
+<li><b>Inconclusive:</b> neither. Too noisy to say.</li>
+</ul>
+
+<div class="box warn">
+<p class="label">A peculiarity of the margin rule that needs a look</p>
+<p>In our first look, the spread of all 90 within-recipe values is 0.125, mostly because C pairs sit near 0.85 and D pairs near 0.60. That makes δ = 0.0625. The margin is therefore set by how different the two within-recipe levels are, not by run-to-run noise (which is 0.007 and 0.012 inside each group). The rule is as the proposal wrote it, and it has not been changed. It matters for the equivalence test, so it should be examined before the test is run.</p>
+</div>
+
+<div class="box why">
+<p class="label">Why we picked this</p>
+<div class="field"><b>Picked:</b> an equivalence test (H1 as "the same"), a permutation test on whole networks, 10 networks per recipe. <span class="tag p">PROPOSAL</span></div>
+<div class="field"><b>Why:</b> "we found no difference" is weak evidence, since a noisy experiment finds none. An equivalence test must show that any difference is smaller than a stated margin. Permuting whole networks respects that the pairs share networks.</div>
+<div class="field"><b>Instead:</b> an ordinary difference test (t-test), which would treat the 100 C-versus-D pairs as independent when they are not.</div>
+</div>
+
+<div class="box skeptic">
+<p class="label">Skeptic's corner</p>
+<div class="qa"><p class="q">"What does a p-value actually mean?"</p>
+<p class="a">If recipe labels meant nothing, the probability of seeing a gap at least this large. It is not the probability that the hypothesis is true.</p></div>
+<div class="qa"><p class="q">"With only 10 networks per recipe, is that enough?"</p>
+<p class="a">Ten gives 184,756 distinct relabellings, so the permutation p-value can be computed exactly. A power simulation on made-up data was also run to check whether "same" is reachable at 10 runs per recipe. If the within-recipe agreement had been low and noisy, the equivalence test would have had little power. Our first look says the opposite: agreement inside each recipe is high and tight.</p></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="status">Where we are and what is open</h2>
+
+<h3>Status board</h3>
+<div class="scroll"><table>
+<thead><tr><th>Part</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>Own data split (64/16/20, near-twin promoters kept together)</td><td class="status-done">Done</td></tr>
+<tr><td>Recipe C, matching check</td><td class="status-done">Done, passes the strict level</td></tr>
+<tr><td>Recipe D v2, 9,174 low-GC promoters</td><td class="status-done">Done, passes the looser level</td></tr>
+<tr><td>Hadad fakes HS and HF built and scored (5-fold)</td><td class="status-done">Done</td></tr>
+<tr><td>10 wide_12 networks per recipe (20 in all), weights saved</td><td class="status-done">Done</td></tr>
+<tr><td>Full-size network and its diagnosis, deep_12 test</td><td class="status-done">Done (reported as side evidence)</td></tr>
+<tr><td>Label-shuffled control network</td><td class="status-done">Done (test AUROC 0.51)</td></tr>
+<tr><td>Importance maps for 20 networks plus control</td><td class="status-run">Running, chunk 1 of 8 done. Finishes about 23:10. It can resume if interrupted.</td></tr>
+<tr><td>Within-recipe agreement on all 1,792 promoters</td><td class="status-run">Provisional on 224 promoters; the notebook reruns when the maps finish</td></tr>
+<tr><td>The H1 test (gap G, permutation, equivalence)</td><td class="status-open">Not run, waits for the gate wording</td></tr>
+<tr><td>Motif discovery and Tomtom on the 20 networks</td><td class="status-open">Not rerun</td></tr>
+<tr><td>Paper</td><td class="status-open">Not written</td></tr>
+<tr><td>Git commit and push</td><td class="status-open">Today's changes are not committed, and nothing is pushed</td></tr>
+</tbody></table></div>
+
+<h3>Decisions and questions still open</h3>
+<ol>
+<li><b>The gate wording.</b> Lower the bar to 0.75, or keep 0.80 with a stated deviation. No decision recorded. It must be recorded before the H1 test is run.</li>
+<li><b>Does the course reward model depth?</b> Unknown (no rubric seen). Ask the lecturer. If yes, deep_12 is the ready alternative.</li>
+<li><b>The margin rule for "same".</b> Look at the peculiarity above before the test.</li>
+<li><b>An expected direction for C versus D</b> in the proposal, and a positive control (train HF, an unmatched fake known to differ, 10 times, about an hour) so that a "same" result can be trusted. Both are suggestions from a review of the proposal against classmates' work. Nothing is decided.</li>
+<li><b>Cross-recipe scoring:</b> score each C-trained network on D data and the reverse. Only scoring is needed. A literature search found the full matrix is not done for promoters, but the nearest work scores on one common honest set. It could be a pivot topic if it holds up.</li>
+<li><b>Supervisors:</b> not yet told about the gate change and the Hadad arms. Deviations 12 and 13 carry no supervisor review.</li>
+<li><b>Housekeeping:</b> a source for the sliding-window pool wording, stale lines in a few log files, two decisions agreed on 22 November whose content was lost, and the per-run output file once planned for the partner.</li>
+</ol>
+
+<h3>Who does what, and the tooling</h3>
+<ul>
+<li><b>Nicholas</b>: Recipe D, the networks, the explanation runs. <b>Jovanney</b> (partner): Recipe C, the statistics, and the Tomtom-to-family mapping. A lecturer and supervisors oversee the project.</li>
+<li>All training runs on one laptop (an M2 with 8 GB, CPU only) since 27 November, because the school GPU servers are no longer available.</li>
+<li>Code lives in notebooks you can run top to bottom (the <code>notebooks</code> folder). Every training or analysis notebook saves each finished unit of work at once, so a crash loses at most one unit and a rerun skips what is done. Seeds and package versions are pinned. A decision log, a deviations log and an open-decisions log in the <code>docs</code> folder record every choice with its reason.</li>
+<li>An AI coding assistant (Claude Code) wrote most code and logs. Its solo decisions are labelled in the logs and listed for the owner to review.</li>
+</ul>
+
+<h3>What we know, what we suspect, what we do not know</h3>
+<div class="scroll"><table>
+<thead><tr><th>Know (measured)</th><th>Suspect (reasoned, not proven)</th><th>Do not know</th></tr></thead>
+<tbody>
+<tr>
+<td>D matches promoters closely enough to pass the looser level. A shallow one-layer network learns D at about 0.79 and C at about 0.96. Within each recipe, networks agree far above a control (provisional).</td>
+<td>C's high score is partly a trace of scrambling. The full-size network fails because of the pooling steps that shrink the window. D only gives itself away at the start site.</td>
+<td>Whether C and D networks agree across recipes as much as within them. Whether the shared patterns are real motifs. Whether the result holds for CpG-island-rich promoters or for deeper networks.</td>
+</tr></tbody></table></div>
+
+<h3>Honest weaknesses</h3>
+<ul>
+<li>The network was chosen on D with test scores in view, and the same test split is used for the scores.</li>
+<li>D covers only the lower-GC 40% of promoters that found a partner (31% of all). The conclusions say nothing about CpG-island-rich promoters.</li>
+<li>The 0.495 composition score is partly circular. The independent check (0.589) says a small difference remains.</li>
+<li>The pass bar was missed, and any wording of that is a post-hoc deviation.</li>
+<li>Novelty is narrow, and part of the C result may be predictable (C-trained networks may learn "real versus scrambled").</li>
+<li>No supervisor review of the later deviations is recorded.</li>
+<li>Network results come from one network type chosen on D. The deeper network that failed is reported in one sentence.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="register">Every choice, its reason and its alternative</h2>
+<p>This table repeats the "Why we picked this" boxes in one place, plus a few smaller choices. "By" tells you who made the call: <span class="tag p">P</span> proposal, <span class="tag n">N</span> Nicholas, <span class="tag a">AI</span> the AI assistant alone.</p>
+
+<div class="scroll"><table>
+<thead><tr><th>Choice</th><th>Picked</th><th>Why</th><th>Alternative and what it would have meant</th><th>By</th></tr></thead>
+<tbody>
+<tr><td>Data split</td><td>Our own 64/16/20 split, near-twin promoters kept together</td><td>The published split left out 3,065 of 29,598 promoters and put 1,912 in more than one group</td><td>Use it: missing promoters and leakage between train and test</td><td><span class="tag p">P</span></td></tr>
+<tr><td>Fake inherits partner's split</td><td>A fake goes to the split of its promoter</td><td>The proportions hold automatically and a test fake never leaks into training</td><td>Split fakes separately: breaks the pairing</td><td><span class="tag n">N</span></td></tr>
+<tr><td>Which genome is used</td><td>Chromosomes 1 to 22, X, Y; both strands</td><td>Other contigs have no gene annotation, so real promoters there could not be excluded</td><td>All contigs: real promoters could be sampled as fakes</td><td><span class="tag n">N</span></td></tr>
+<tr><td>Start-site exclusion</td><td>EPDnew plus GENCODE, 1,000 letters</td><td>EPDnew lists one start per gene</td><td>EPDnew only: higher coverage, hidden promoters among fakes</td><td><span class="tag n">N</span></td></tr>
+<tr><td>Make-up values to match</td><td>12 values, then nearest on 96</td><td>G, C, CpG and repeat share, in the window and three zones, close the main shortcuts</td><td>GC only (common): other shortcuts stay</td><td><span class="tag p">P</span> / <span class="tag n">N</span></td></tr>
+<tr><td>Freeze rules first</td><td>Lock limits before building D</td><td>A fail must stay a fail</td><td>Adjust as you go</td><td><span class="tag p">P</span></td></tr>
+<tr><td>Candidate pool</td><td>Overlapping windows every 100 letters, final fakes non-overlapping</td><td>Separate blocks gave a partner to 10.6 of 100 promoters</td><td>Separate blocks: fails before it starts</td><td><span class="tag a">AI</span></td></tr>
+<tr><td>Reading a miss</td><td>Misses on fine detail narrow the claim. Misses on overall make-up, the lookalike-spotter or coverage reject the build</td><td>The proposal text is ambiguous, so this is the assistant's reading</td><td>Treat every miss as a rejection: would have rejected a usable D</td><td><span class="tag a">AI</span></td></tr>
+<tr><td>Lookalike-spotter on C</td><td>Report it, do not grade it</td><td>Block shuffling changes the make-up along the window slightly, so it would reject C for a built-in reason</td><td>Grade it: C rejected</td><td><span class="tag a">AI</span></td></tr>
+<tr><td>Recipe D v2</td><td>Lowest-GC 40%, nearest on 96, bias correction</td><td>v1 failed on supply</td><td>Drop D, loosen limits, match fewer values</td><td><span class="tag n">N</span></td></tr>
+<tr><td>The 40% cut</td><td>Largest cut with a 5-point coverage margin</td><td>A rule based on coverage only, not on the make-up grade</td><td>45% or 50%: fails the margin or the floor</td><td><span class="tag a">AI</span></td></tr>
+<tr><td>Learning check</td><td>Keep, with a disclosed deviation</td><td>No point explaining a network that learned nothing</td><td>Drop D from the study</td><td><span class="tag n">N</span></td></tr>
+<tr><td>Network</td><td>wide_12, one layer, 12 regions</td><td>Only one that learns D close to the bar</td><td>Full-size (D 0.705, fails every gate) or deep_12 (equal on D, reserve)</td><td><span class="tag n">N</span></td></tr>
+<tr><td>Threshold for accepting a rescue idea</td><td>+0.005 mean gain, every seed better</td><td>A line declared before testing, though it has no source</td><td>No line: easy to talk yourself into a gain</td><td><span class="tag a">AI</span></td></tr>
+<tr><td>Arms difference rule</td><td>Two arms differ only if their means differ by more than 0.02</td><td>About twice the round-to-round wobble of D. Not in the proposal. Kept for now</td><td>0.01: HS would beat HF</td><td><span class="tag a">AI</span> / <span class="tag n">N</span></td></tr>
+<tr><td>Hadad fakes</td><td>Rebuilt exactly as published, including their weaknesses</td><td>The goal is to recreate them</td><td>Fix the weaknesses: no longer their recipes</td><td><span class="tag n">N</span></td></tr>
+<tr><td>Statistics design</td><td>10 independent networks per recipe</td><td>The proposal's design, and 5-fold runs are not independent</td><td>5 folds x 3 seeds: looks bigger, counts smaller</td><td><span class="tag p">P</span></td></tr>
+<tr><td>Compute</td><td>The laptop; convolutions as matrix products</td><td>Servers are gone; torch's convolution is slow on this chip</td><td>Standard convolution: about 8 hours instead of 49 minutes</td><td><span class="tag n">N</span> / <span class="tag a">AI</span></td></tr>
+<tr><td>Explanation route</td><td>Rank correlation first, motifs second</td><td>The motif route failed its first trial</td><td>Motifs only: risk of no result</td><td><span class="tag n">N</span></td></tr>
+<tr><td>Explanation set</td><td>All 1,792 test promoters</td><td>Still held out</td><td>2,000 from validation plus test: not fully held out</td><td><span class="tag n">N</span></td></tr>
+<tr><td>Control network</td><td>One label-shuffled network on D</td><td>The proposal asks for one, and it gives the chance level of agreement</td><td>No control: agreement could not be put in context</td><td><span class="tag p">P</span></td></tr>
+<tr><td>Test order</td><td>Within-recipe first, C-versus-D after the gate wording</td><td>The margin must come from within-recipe pairs before any C-versus-D value</td><td>Run everything at once</td><td><span class="tag a">AI</span></td></tr>
+<tr><td>Transformer side check</td><td>Dropped</td><td>Far from the progress made, and its fit in 8 GB was unverified</td><td>Keep: more breadth, a day of work</td><td><span class="tag n">N</span></td></tr>
+<tr><td>Job-queue and container folder</td><td>Deleted</td><td>Built for servers that are gone, unused by the final method</td><td>Keep it: the proposal's fault-tolerance check would remain testable. It is therefore not run, and the paper must say so</td><td><span class="tag n">N</span></td></tr>
+<tr><td>Sources</td><td>Only from 2021 or later, read in full</td><td>Fresh, checkable</td><td>Older classics: easier to find, and not allowed by the rule</td><td><span class="tag n">N</span></td></tr>
+<tr><td>Reporting</td><td>Report whatever the frozen test says; predictions first</td><td>Prevents tuning toward the answer</td><td>Pick the favourable numbers</td><td><span class="tag n">N</span></td></tr>
+</tbody></table></div>
+
+<!-- ============================================================ -->
+<h2 id="glossary">Glossary</h2>
+<div class="scroll"><table>
+<thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>AUROC</td><td>How often a classifier scores a random real example higher than a random fake. 0.5 guessing, 1.0 perfect.</td></tr>
+<tr><td>Agreement</td><td>Mean over promoters of the Spearman correlation between two networks' importance maps.</td></tr>
+<tr><td>Bias correction</td><td>Nudging the targets for partner search to cancel a leftover systematic difference.</td></tr>
+<tr><td>Bootstrap</td><td>Resampling with replacement to estimate uncertainty.</td></tr>
+<tr><td>CNN</td><td>Convolutional neural network: learned stamps slid along a sequence.</td></tr>
+<tr><td>Control network</td><td>A network trained on shuffled labels, so it has nothing real to learn.</td></tr>
+<tr><td>CpG</td><td>The pair "C then G".</td></tr>
+<tr><td>Coverage</td><td>Share of promoters that found a partner fake.</td></tr>
+<tr><td>Deviation</td><td>A recorded departure from the written proposal, with its reason.</td></tr>
+<tr><td>δ (delta)</td><td>The margin for "same": the gap in agreement we would still call no real difference.</td></tr>
+<tr><td>Equivalence test (TOST)</td><td>A test that shows a difference is smaller than a margin chosen in advance.</td></tr>
+<tr><td>Gap G</td><td>Within-recipe agreement minus between-recipe agreement.</td></tr>
+<tr><td>Gate</td><td>The learning check: a network must reach a stated AUROC (0.80) on its recipe.</td></tr>
+<tr><td>GC content</td><td>Share of letters that are G or C.</td></tr>
+<tr><td>H1, H2, H3</td><td>The main hypothesis (equivalence), the exploratory GC-rich hypothesis, the optional transformer hypothesis.</td></tr>
+<tr><td>Importance map</td><td>One importance value per position of a sequence, for one network.</td></tr>
+<tr><td>ISM</td><td>In-silico mutagenesis: change each letter and record how much the score drops.</td></tr>
+<tr><td>Jaccard</td><td>Shared items divided by all items in two sets.</td></tr>
+<tr><td>JASPAR</td><td>Public dictionary of known protein-binding DNA motifs.</td></tr>
+<tr><td>Motif</td><td>A short letter pattern that a protein recognises.</td></tr>
+<tr><td>Negative / fake</td><td>A training example that is not a promoter.</td></tr>
+<tr><td>Noise floor</td><td>How much two networks of the same kind differ just because of random starts.</td></tr>
+<tr><td>Null world</td><td>The imagined world in which the recipe labels mean nothing.</td></tr>
+<tr><td>Overfitting</td><td>Memorising training examples and getting worse on new ones.</td></tr>
+<tr><td>p-value</td><td>If the labels meant nothing, how often a result this extreme would appear.</td></tr>
+<tr><td>Promoter</td><td>The DNA stretch around the point where copying of a gene starts.</td></tr>
+<tr><td>Region pooling</td><td>Summarising pattern matches separately inside slices of the window, so position is kept.</td></tr>
+<tr><td>Seed</td><td>The number that fixes a network's random start.</td></tr>
+<tr><td>Spearman correlation</td><td>How well two lists agree in order.</td></tr>
+<tr><td>TATA box</td><td>The pattern TATAAA, about 30 letters before the start site in some promoters.</td></tr>
+<tr><td>Tier 1 / Tier 2</td><td>The strict and the looser limits for a fake to count as matched.</td></tr>
+<tr><td>TF-MoDISco / Tomtom</td><td>Tools that group important stretches into motifs and match them to JASPAR.</td></tr>
+<tr><td>TSS</td><td>Transcription start site: where copying of a gene begins.</td></tr>
+</tbody></table></div>
+
+<p class="meta" style="margin-top:40px">Sources: the project's decision logs, deviations log, open-decisions log, the research proposal and the executed notebooks. Provisional numbers are marked. Nothing in this document has been checked by the supervisors.</p>
+
+</main>
+</div>
