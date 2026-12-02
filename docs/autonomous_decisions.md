@@ -1228,3 +1228,77 @@ The maps notebook (`notebooks/explain_importance_maps.ipynb`) finished all 8 chu
 - **Margin delta** by the proposal's rule (half the SD of the 90 pooled within-recipe values, clipped to 0.03 to 0.10): SD 0.1245, delta 0.0623. As noted in A77, the SD comes mostly from the gap between the C level and the D level, not from run-to-run noise (0.0070 and 0.0118 inside each group). The rule is unchanged.
 - Every C run agrees with its peers at 0.842 to 0.857 and every D run at 0.592 to 0.612, so no single run is an outlier.
 - **Still open:** the gate wording (no decision recorded), then the H1 test notebook (gap G, permutation test, equivalence test, and the position controls), then the TF-MoDISco and Tomtom route as a second look.
+
+### A79. Strict-subset sensitivity runs and the generator probe: plan (2026-11-29, before any run)
+
+**Asked by Nicholas** after the push to the repository. Two checks, in this order.
+
+**1. Strict subset (`notebooks/train_10_runs_strict_subset.ipynb`).** The saved check of the strict D build (`recipe_d_v2_tier1.csv`, 4,529 promoters) shows it met every similarity limit at the strict level and was rejected on coverage alone. The saved check of the 9,174 build (the main one) also met every similarity limit at the strict level, so only its coverage (31% of all promoters) is at the looser level. The strict subset is therefore not better matched (worst standardised difference 0.033 against 0.021, lookalike-spotter 0.505 against 0.509). Nicholas's idea was to use only the best-matched pairs. This run tests what that costs and buys: 10 `wide_12` networks per recipe, same settings and seeds, on the 4,529 promoters (train 2,923, validation 749, test 857, C cut to the same promoters, 4,528 of them also in the main set). Arrays built with `scripts/dump_training_arrays.py` into `data/processed/v2/strict/`. **Predictions (also in the notebook):** D mean 0.72 to 0.77 (about 0.75, from the learning curve for half the data), C 0.94 to 0.96, no D run at 0.80, D spread 0.004 to 0.015, under 5 minutes per run.
+
+**2. Generator probe (not started).** Nicholas's idea: instead of searching the genome for partners, generate a sequence whose statistics match the promoter's, with no coverage limit. If it beats D on independent checks it could replace D. My notes before building anything:
+- A sequence that matches the promoter's pair statistics exactly is what Recipe C already is (a shuffle inside blocks). A generator is therefore a different sampling of the same constraint set, and it can carry the same artifacts (a plain program separates a genome window from its own shuffle at AUROC 0.87).
+- The decisive, cheap test is the fingerprint test of the proposal: train a network to tell the synthetic fake from natural genome windows of matched composition (D). About 0.5 means the synthetic fake is as natural as D. High means it carries artifacts. The same test on C against D gives the baseline. The arrays for C against D v2 are built (`data/processed/v2/train_arrays_F2.npz`, C as class 1, D v2 as class 0).
+- "Beats D" must be judged by that fingerprint and by independent similarity checks, not by a higher AUROC against real promoters, because a higher AUROC means easier fakes.
+- Design choices still open: the generator (a Markov chain sampled many times and filtered through the existing 12-value tolerance and nearest-on-96 selection, or annealing), and the order of the chain.
+
+Result of the strict subset: A80 below. Generator probe: A81, after its runs.
+
+### A80. Result: 10 + 10 `wide_12` networks on the strictly matched subset (2026-11-29)
+
+`notebooks/train_10_runs_strict_subset.ipynb`, 4,529 promoters (train 2,923, validation 749, test 857). The runs were interrupted twice by the laptop sleeping and resumed from the saved runs, so the notebook output shows "already done" for the first runs and their numbers are in the saved files and the tables.
+
+| Recipe | Runs | Mean test AUROC | SD | Range | Runs ≥ 0.80 | Runs ≥ 0.75 | Main experiment mean |
+|---|---|---|---|---|---|---|---|
+| C | 10 | 0.9458 | 0.0017 | 0.9438 to 0.9483 | 10 | 10 | 0.9574 |
+| D | 10 | 0.7590 | 0.0053 | 0.7493 to 0.7711 | 0 | 9 | 0.7886 |
+
+**Against the predictions written before the runs:**
+- D mean 0.72 to 0.77, about 0.75: hit (0.759). The drop from the main experiment is 0.030, close to the 0.04 the learning curve gives for half the data.
+- C mean 0.94 to 0.96: hit (0.9458). No D run at 0.80: hit.
+- D spread 0.004 to 0.015: hit (0.0053).
+- Fewer than half of the D runs reach 0.75: **missed**. Nine of ten do.
+- Under 5 minutes per run: mostly hit. A few runs took 5 to 7 minutes while the Mac was shared with other work.
+
+**Reading.** Using only the strictly matched pairs does not raise the score. It lowers D by 0.03 and C by 0.01, as expected for half the data, and the strict build was not better matched on any similarity criterion (A79). So the strict subset buys nothing measurable in quality and costs half the data. The learnability of C and D is therefore stable across the two builds. Whether the agreement between networks also is stable needs the importance maps of these 20 networks, which are not computed. The test sets differ (857 and 1,792 promoters), so the comparison is indicative.
+
+### A81. Result of the generator probe: synthetic fakes carry artifacts (2026-11-29)
+
+**What was built** (`notebooks/generator_probe_build.ipynb`, with `recipe_E_k2.csv` and `recipe_E_k5.csv` in `data/processed/`). For each of the 9,174 study promoters, a synthetic 601-letter window with the promoter's G, C and CpG counts in each of the three zones matched **exactly**, and the repeat mask copied (so all 12 matched counts are exact). The other letters come from a Markov chain (order 2 or order 5) fitted on natural D windows of the train split only, sampled at temperature 1 under the exact-count constraint, so the fake is as natural as an order-k chain can make it. The working definition of a shortcut was Nicholas's: only the four make-up measures are matched, everything else is left free. All 9,174 fakes hit every count exactly for both orders (prediction hit), in 84 and 125 seconds. Their mean log-likelihood per letter under the chain is within 0.008 of natural D windows (prediction hit).
+
+**What was tested** (`notebooks/generator_probe_networks.ipynb`, 3 seeds each, `wide_12`, the fixed split):
+
+| Task | Mean test AUROC | Range | Predicted |
+|---|---|---|---|
+| Fake order 2 against natural D (fingerprint) | 0.9413 | 0.9393 to 0.9427 | 0.65 to 0.90, **missed high** |
+| Fake order 5 against natural D (fingerprint) | 0.9190 | 0.9172 to 0.9206 | 0.55 to 0.80, **missed high** |
+| Scrambled C against natural D (reference) | 0.9403 | 0.9395 to 0.9407 | 0.85 to 0.97, hit |
+| Real promoter against fake order 2 | 0.9639 | 0.9628 to 0.9648 | 0.75 to 0.92, **missed high** |
+| Real promoter against fake order 5 | 0.9615 | 0.9606 to 0.9622 | 0.75 to 0.92, **missed high** |
+
+For comparison, the main experiment gave real against D 0.7886 and real against C 0.9574. Seed spread was 0.002 or less (prediction hit).
+
+**Verdict by the rule fixed before the runs:** both orders **carry artifacts** (fingerprint above 0.75, and real against fake far above D's 0.7886 plus 0.05).
+
+**Reading.**
+- A network tells the synthetic fakes from natural D windows about as easily as it tells the scrambled C from them (0.92 to 0.94 against 0.94). Raising the chain order from 2 to 5 lowers the fingerprint by only 0.022. The synthetic fakes are as easy a negative as C (0.96).
+- What is missing is structure beyond what an order-5 Markov chain holds (longer-range and repeat-like structure of natural DNA). A network finds it with ease.
+- **This supports a point for the paper:** both synthetic kinds of fake (scrambled and generated) are easy, and only natural windows give a harder task. The generator as built is therefore not a replacement for D.
+- **Not tested:** a richer generator (a trained deep generative model, or a natural window with a few letters edited to hit the counts). The first needs much more work. The second cannot reach GC-rich promoters, which was the reason to look for a generator.
+- All 15 runs were run after the laptop's sleep froze the first attempt, and resumed from the saved runs. Nothing from this check is pushed.
+- **Correction after Nicholas's challenge (2026-11-30):** the verdict above applied a reading rule that I wrote myself (a good negative must be as natural and as hard as D). The project's own criteria are matching, coverage and the learning gate, and the generator passes all three (exact match, 100% coverage, 0.96 against the 0.80 gate). "Easy" is not a valid reason to reject a recipe. What the fingerprint shows is that the network can separate the fakes from natural DNA, which matters for what an E-trained network learns, not for whether E may be used. The right test is transfer to natural negatives (A82). The generator route is reopened until that test is done.
+
+### A82. Cross-recipe scoring of the 20 main networks (2026-11-30)
+
+`notebooks/cross_recipe_scoring.ipynb`: each of the 20 `wide_12` networks (10 trained against C, 10 against D) scored on the test set of both recipes (the same 1,792 real test promoters, only the fakes differ). No training.
+
+| Trained against | Scored against C windows | Scored against D windows |
+|---|---|---|
+| C (10 networks) | 0.9574 (SD 0.0012) | **0.6214** (SD 0.0043) |
+| D (10 networks) | **0.7762** (SD 0.0051) | 0.7886 (SD 0.0025) |
+
+**Against the predictions written before the run:** the diagonal equals the main experiment (hit). C networks on D windows 0.55 to 0.75 (hit, 0.621). D networks on C windows 0.80 to 0.95 (**missed low**, 0.776, slightly below their score on D). Spread under 0.02 everywhere (hit).
+
+**Reading.**
+- Transfer is asymmetric. A network trained against C falls from 0.957 to 0.621 on natural D windows (-0.336), so most of its score is a cue that natural windows do not carry, and only a small part transfers (0.62 is above chance). A network trained against D loses almost nothing on C windows (-0.013), so what it learned works against both kinds of fake.
+- A high score on a network's own recipe therefore does not show that it learned promoter features that hold up against other negatives. Transfer to natural negatives does.
+- **Open:** how an E-trained network transfers. If it falls like C, E behaves like C. If it holds, E is usable. Not run yet.

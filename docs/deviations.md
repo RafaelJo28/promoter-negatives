@@ -253,7 +253,7 @@ spread of 0.009. The paper reports the original gate of 0.80, that D missed it b
 **Effect on the claims:** D is a usable but harder-to-learn negative class, not one that met its original feasibility bar. Models trained on D enter the explanation analysis
 under the revised gate. Readers can see both numbers and judge.
 
-**Status:** accepted by Nicholas on 2026-11-27. Supervisor review: not recorded here. On 2026-11-28 Nicholas said the supervisors have not been told yet.
+**Status:** accepted by Nicholas on 2026-11-27. Supervisor review: not recorded here. On 2026-11-28 Nicholas said the supervisors have not been told yet. On 2026-12-02 he reported that he has since discussed the 0.75 with his lecturer. The lecturer's response is not recorded here.
 `decision_rules.md` is frozen and still states 0.80 in section 3 and again in its rule on failed runs (checked 2026-11-28). This entry is the record of the change.
 
 **Date:** 2026-11-27 (`docs/autonomous_decisions.md` A58 to A67).
