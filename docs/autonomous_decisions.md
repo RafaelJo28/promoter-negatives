@@ -1322,3 +1322,38 @@ For comparison, the main experiment gave real against D 0.7886 and real against 
 - The E networks were not scored on the other recipes' fakes in the other direction (C and D networks on E windows). That 3 by 3 table is not complete.
 
 **Next:** importance maps for these 10 networks (about 10 minutes each), then agreement within E, then the analysis plan for all three recipes before any between-recipe number.
+
+
+### A84. Result: the recipe-to-recipe test, three comparisons (2026-12-02)
+
+`notebooks/h1_recipe_to_recipe_test.ipynb`, run exactly as fixed in `docs/h1_analysis_plan.md` (committed before any between-recipe value existed). Nothing in the plan was changed after the result. Saved: `data/processed/v2/h1_recipe_to_recipe_result.json`. All 30 importance maps (C 101 to 110, D 201 to 210, E5 501 to 510) were used, 1,792 test promoters each. First, within E (`explain_within_recipe_agreement.ipynb`): E with E 0.8432 (SD 0.0038), control with E 0.0145.
+
+Mean agreement (diagonal: within a recipe, other cells: between two recipes):
+
+| | C | D | E |
+|---|---|---|---|
+| C | 0.8508 | 0.2101 | 0.0707 |
+| D | 0.2101 | 0.6039 | 0.2450 |
+| E | 0.0707 | 0.2450 | 0.8432 |
+
+| Comparison | Status | Gap G | 95% interval | p (exact permutation) | delta (rule) | Outcome at rule / 0.03 / 0.10 |
+|---|---|---|---|---|---|---|
+| C with D | main test of H1 | +0.5173 | +0.5100 to +0.5253 | 1.08e-05 | 0.0623 | different / different / different |
+| C with E | exploratory | +0.7763 | +0.7693 to +0.7835 | 1.08e-05 | 0.0300 | different / different / different |
+| D with E | exploratory | +0.4785 | +0.4700 to +0.4874 | 1.08e-05 | 0.0603 | different / different / different |
+
+1.08e-05 is the smallest p-value this test can give (the observed split is the most extreme of all 184,756 relabellings). Raw p-values. Under the stricter 0.0167 threshold for three comparisons read as one family, all three still hold.
+
+**Against the predictions written before the run:**
+- Hit: E with E inside 0.55 to 0.90. All three comparisons `different` with p under 0.001, G positive in all three. Delta C with D 0.0623. Delta for the E comparisons between 0.03 and 0.10 (C with E is exactly at the lower clip limit). No `different_within_margin`.
+- **Missed low:** between-recipe agreement. C with D 0.210 (predicted 0.35 to 0.65), C with E 0.071 (predicted 0.30 to 0.70), D with E 0.245 (predicted 0.30 to 0.70).
+- **Missed high:** the gap G for C with D, +0.517 (predicted 0.05 to 0.35).
+
+**Reading.**
+- Networks trained against one recipe agree on which letters matter far more than they agree with networks trained against another recipe. This holds for every pair, and at both ends of the margin range.
+- C and E networks each agree with their own recipe at about 0.85, and with each other at 0.07, close to the label-shuffled control's level (about 0.01). Whatever they use is specific to the recipe, and the two recipes' cues are not shared.
+- D agrees with the others the most (0.21 and 0.245), which fits the cross-scoring result (A82, A83): D networks transfer best.
+- The size of G for C with D is partly the level difference between C (0.85) and D (0.60) within-recipe agreement, because G is the within mean minus the between value. The comparison is "different" for either reading, but the size of G alone is not a measure of how much promoter signal is shared.
+- What this does not show: that any recipe's networks found promoter motifs. High agreement could be a shared use of recipe-specific cues. The motif second look and the position controls are separate and not run.
+
+**Not done, and not part of this test:** motif route, masking controls, strict-subset maps, Hadad arms.
