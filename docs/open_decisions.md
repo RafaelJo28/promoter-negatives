@@ -368,6 +368,7 @@ Source: his comments on `docs/project_review_2026-11-28_short.md` and his instru
   - **The generator (Recipe E) is kept** as an idea and as a candidate third arm. No E network has been trained with saved weights yet (the 10-network notebook was stopped before any run finished).
   - **Commit allowed, push not:** the new notebooks and logs are committed locally. Nothing is pushed.
   - **Next:** the recipe-to-recipe run (the H1 test), after its analysis plan is fixed and the margin delta is looked at (see the handoff of 2026-12-02).
+- **Fifth round (2026-12-02, Nicholas):** the margin delta is kept as the proposal wrote it. All three recipe pairs are compared, three comparisons in total (C with D, C with E, D with E). The written plan is `docs/h1_analysis_plan.md`, fixed before any between-recipe value is computed. Three points are my reading of his words and can be corrected: each comparison's delta comes from the within-recipe pairs of the two recipes it involves, the delta outcomes are also reported at 0.03 and 0.10, and C with D is the main test while the two comparisons with E are labelled exploratory.
 - **Asked, not yet decided:** whether the paper needs the Hadad recreation (only a citation may be enough if the study is C versus D), whether to run the strict D build (4,529 pairs) as a sensitivity check, whether to try a sequence generator as a third recipe, whether to retry the motif route with settings frozen before any C-versus-D look, and the gate wording.
 
 ---

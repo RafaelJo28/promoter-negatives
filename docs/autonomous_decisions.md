@@ -1301,4 +1301,24 @@ For comparison, the main experiment gave real against D 0.7886 and real against 
 **Reading.**
 - Transfer is asymmetric. A network trained against C falls from 0.957 to 0.621 on natural D windows (-0.336), so most of its score is a cue that natural windows do not carry, and only a small part transfers (0.62 is above chance). A network trained against D loses almost nothing on C windows (-0.013), so what it learned works against both kinds of fake.
 - A high score on a network's own recipe therefore does not show that it learned promoter features that hold up against other negatives. Transfer to natural negatives does.
-- **Open:** how an E-trained network transfers. If it falls like C, E behaves like C. If it holds, E is usable. Not run yet.
+- **Open:** how an E-trained network transfers (answered in A83, below). The transfer test is descriptive. It does not decide whether E is used.
+
+### A83. Result: 10 `wide_12` networks trained against the generated fakes (Recipe E, order 5) (2026-12-02)
+
+`notebooks/train_10_runs_generator.ipynb`: seeds 501 to 510 (chosen here, since the config has none for E), same network, loop and settings as C and D, the fixed split, 46 minutes for all 10. Weights are saved in `data/processed/v2/runs_E5/`. The first run in the earlier probe saved no weights, so these are new runs. Each network was also scored on the C and D test sets (descriptive transfer, not a gate).
+
+| Trained against | Scored on C windows | Scored on D windows | Scored on E windows |
+|---|---|---|---|
+| C (10 networks) | 0.9574 | 0.6214 | not computed |
+| D (10 networks) | 0.7762 | 0.7886 | not computed |
+| **E (10 networks)** | **0.6750** (SD 0.0083) | **0.6797** (SD 0.0047) | **0.9602** (SD 0.0011, range 0.9586 to 0.9620) |
+
+**Against the predictions written before the runs:** own score 0.95 to 0.97 (hit). Transfer to D windows 0.55 to 0.80 (hit, 0.680, between the C networks' 0.621 and the D networks' 0.789). Transfer to C windows 0.80 to 0.97 (**missed low**, 0.675). Spread under 0.02 (hit). About 5 minutes per run (hit).
+
+**Reading (descriptive).**
+- The E networks score 0.96 on their own fakes and transfer modestly: 0.680 on natural D windows, a little better than the C networks' 0.621 and well below the D networks' 0.789.
+- They do not carry over to C windows either (0.675, against 0.776 for the D networks). I expected them to, since C windows are also synthetic. So what they use is specific to the generated fakes, and the C networks' cue and the E networks' cue are not the same one.
+- The 0.68 on natural windows is above chance, so part of what they learned is real promoter signal.
+- The E networks were not scored on the other recipes' fakes in the other direction (C and D networks on E windows). That 3 by 3 table is not complete.
+
+**Next:** importance maps for these 10 networks (about 10 minutes each), then agreement within E, then the analysis plan for all three recipes before any between-recipe number.
