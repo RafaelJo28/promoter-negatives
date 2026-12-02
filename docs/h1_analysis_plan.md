@@ -2,7 +2,7 @@
 
 Written before any agreement value between networks of different recipes exists. At this point only the within-recipe agreement of C and D (and the control) has been seen, and the importance maps of the generator networks (Recipe E) are still being computed. If anything below changes after a between-recipe number has been seen, it is recorded as a change made after the result, with the reason.
 
-Decisions that came from Nicholas on 2026-12-02: keep the proposal's rule for the margin delta, and compare all three recipes pairwise (three comparisons). Points that are my reading of his words are marked **(my reading)** and can be corrected before the test is run.
+Decisions that came from Nicholas on 2026-12-02: keep the proposal's rule for the margin delta, and compare all three recipes pairwise (three comparisons). Points that were my reading of his words are marked **(my reading)**. Nicholas confirmed all three of them on 2026-12-02 ("ok"): the margin delta per comparison from the two recipes involved, the sensitivity at 0.03 and 0.10, and C with D as the main test with the two E comparisons exploratory.
 
 ## What is compared
 - Networks: C (10, seeds 101 to 110), D (10, seeds 201 to 210) and E (the generated fakes, order 5, 10, seeds 501 to 510). All `wide_12`, the one fixed split, the same training loop and settings. All runs are analysed. The learning bar is stated as 0.75 with its timing (the proposal said 0.80, D reached 0.789, 0.75 was set after seeing it). All 10 D runs reach 0.75.
