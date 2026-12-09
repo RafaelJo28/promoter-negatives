@@ -1357,3 +1357,31 @@ Mean agreement (diagonal: within a recipe, other cells: between two recipes):
 - What this does not show: that any recipe's networks found promoter motifs. High agreement could be a shared use of recipe-specific cues. The motif second look and the position controls are separate and not run.
 
 **Not done, and not part of this test:** motif route, masking controls, strict-subset maps, Hadad arms.
+
+
+### A85. Result: the motif route, first look at one D, one C and one E network (2026-12-03)
+
+`notebooks/motif_second_look_tata_check.ipynb` and `notebooks/motif_second_look_c_and_e.ipynb`. The pass rule was fixed before the run: the TBP or TATA among the top 3 matches at q at most 0.1, median position between -40 and -20, at least half of the examples from TATA promoters. The earlier small trial (Phase 2) had failed this kind of check (26 of 26 patterns against 10 of 11 for a control). With the rule fixed first, one D network passed and the saved D-trained control did not. A second pass found it in one C network (seed 101) and not in one E network (seed 501). One seed each, so it says nothing about the other seeds, and the C and E checks reused the D control because it existed (A86 replaces that).
+
+### A86. Result: motif route on all 30 networks, controls per recipe, and the family comparison (2026-12-04 to 2026-12-05)
+
+Order set by Nicholas. Each step has its own notebook, with the plan and predictions written before any run.
+- **Step 1, `notebooks/motif_controls_per_recipe.ipynb`:** 30 shuffled-label controls (10 per recipe). 0 of 30 recover the TBP (upper limit 26% per recipe, 9.5% pooled). Test AUROC 0.478 to 0.541, largest mean score 0.0200.
+- **Step 2, `notebooks/motif_real_networks_step2.ipynb`:** TBP recovered in C 8 of 10, D 7 of 10, E 0 of 10. Median position -27.5 in every network that passed. E equals its controls on this count, which does not show that E ignores the TATA box.
+- **Step 3, `notebooks/motif_family_table.ipynb` and `notebooks/motif_compare_30_networks.ipynb`:** family sets from JASPAR's own labels (Nicholas chose this, Jovanney's mapping would replace it). As planned, C with D is Different (G +0.258, p 4e-05). With Check A (drop families that 3 or more controls produce) it is Inconclusive (G +0.095). D with E is Different under both. Sets are tiny (1 to 4 families) and 36 of 60 are empty after Check A. Nothing was changed after the result.
+- **The step 3 main outcome is not robust to the noise filter.** The clearer motif result is the step 2 count. The wording in the paper must say so.
+- **Wrong predictions, kept as written:** family table time (1,070 s against about 6 minutes), set size, G, shared families.
+- **Plan error corrected before the family table was built:** the local JASPAR file has no family column, so the table was fetched from the JASPAR API (`data/raw/jaspar/jaspar2026_core_vertebrates_families.csv`, git-ignored, the notebook rebuilds it in about 18 minutes).
+
+### A87. Result: position controls, masking the central 100 letters (2026-12-09)
+
+`notebooks/position_controls_mask_centre.ipynb`, plan and predictions written first. Masked letters are code 4 (all zeros). The unchanged `tiny_cnn.one_hot` only accepts 0 to 3, so the notebook replaces it for the session and asserts it is identical for 0 to 3. No existing file was edited.
+- **A, test-time masking:** C 0.957 to 0.931, D 0.789 to 0.737, E 0.960 to 0.936. Only the centre kept: 0.798, 0.686, 0.796.
+- **B, agreement outside the centre (461 positions):** all three comparisons Different, C with D G +0.534. The all-position values were reproduced to 4 decimals first.
+- **C, 30 networks trained with the centre masked (same seeds):** C 0.933, D 0.739 (0 of 10 at 0.75), E 0.939, within 0.003 of part A.
+- **Misses:** D masked 0.737 (predicted 0.55 to 0.72), E part C 0.939 (0.70 to 0.92), D random-letter gap 0.032 (within 0.03), E agreement not lower outside the centre. Time: about 4 hours for part C against 40 to 50 minutes planned (corrected before the run).
+- **Reading:** the recipe difference is not tied to the gene-start region. It does not show that the agreement reflects promoter structure.
+
+### A88. Result: importance maps for the strict-subset networks (2026-12-09)
+
+`notebooks/h1_strict_subset_sensitivity.ipynb`. 20 strict C and D networks explained on the 857 strict test promoters (a subset of the 1,792, identical windows). Holds means the same outcome category as the main result: Different. Strict: within C 0.862, within D 0.601, between 0.240, G +0.492, p 1.08e-05, Different at 0.03, the rule (0.0658) and 0.10. Main networks on the same 857: G +0.516. Misses: within C above my range and not lower than main, within D 0.0008 over my ceiling, run time about 2.2 hours (predicted 2.5 to 3.5).

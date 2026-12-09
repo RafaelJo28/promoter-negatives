@@ -1,4 +1,6 @@
-<title>Promoter Negatives Explained</title>
+<!DOCTYPE html>
+<title>Promoter Negatives Explained (update to 9 December)</title>
+<meta name="claude:search" content="A long plain-words explainer of a research study on how the choice of negative examples changes what DNA promoter classifiers learn. It walks through the design, the experiments and their results with small worked examples, tables and a register of decisions. Read top to bottom in one column, with update sections U0 to U6 for the latest results. Also known as a project report or study guide.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
@@ -95,7 +97,7 @@
 <header>
   <h1>Promoter Negatives, explained from zero</h1>
   <p class="lede">One document that takes you from "what is DNA" to "what we have found, what is still open, and why every choice was made". It assumes you know computer science and high-school biology, and nothing else.</p>
-  <p class="meta">State of the project on 28 November 2026, evening. Reading time about an hour. Every number comes from the project's own logs. Where something is not finished or not proven, the text says so.</p>
+  <p class="meta">Parts 1 to 13: state of the project on 28 November 2026, evening. <b>Parts U0 to U5, added 2 December 2026, start at the <a href="#u0">update</a>.</b> Reading time about an hour. Every number comes from the project's own logs. Where something is not finished or not proven, the text says so.</p>
 
   <nav class="toc" aria-label="Parts of this document">
     <strong>Parts</strong>
@@ -113,6 +115,15 @@
       <li><a href="#status">Where we are and what is open</a></li>
       <li><a href="#register">Every choice, its reason and its alternative</a></li>
       <li><a href="#glossary">Glossary</a></li>
+    </ol>
+    <p style="margin-top:10px"><strong>Update of 2 December (new)</strong></p>
+    <ol style="columns:1" start="1">
+      <li><a href="#u0">What changed since the parts above</a></li>
+      <li><a href="#u1">U1. Check 1: only the best-matched pairs</a></li>
+      <li><a href="#u2">U2. Check 2: a generated fake (Recipe E)</a></li>
+      <li><a href="#u3">U3. Do networks carry over? (cross-scoring)</a></li>
+      <li><a href="#u4">U4. The main test: do the recipes agree?</a></li>
+      <li><a href="#u5">U5. Where we are on 2 December</a></li>
     </ol>
   </nav>
 
@@ -547,6 +558,7 @@ rank differences:                                  0 -1 0 1  → squares 0 1 0 1
 <p>If two networks agree, is that because they learned something real, or would any two networks agree? To find out we train a <b>control network on shuffled labels</b>: the same data, but the answer attached to each window is randomly reassigned. It has nothing real to learn (its test AUROC is 0.51), and its maps show how much agreement exists by pure chance.</p>
 
 <h3>What we have so far (first look, provisional)</h3>
+<div class="box warn"><p class="label">Replaced on 2 December</p><p>The maps are now complete for all 1,792 promoters, with the results and the across-recipe test in <a href="#u4">U4</a>.</p></div>
 <p>The first 224 of the 1,792 promoters are done for every network. The rest are still computing.</p>
 <div class="scroll"><table>
 <thead><tr><th>Pairs of</th><th class="num">How many</th><th class="num">Mean agreement</th><th class="num">Range</th></tr></thead>
@@ -652,6 +664,7 @@ G = 0.725 − 0.70 = 0.025</pre>
 
 <!-- ============================================================ -->
 <h2 id="status">Where we are and what is open</h2>
+<div class="box warn"><p class="label">Out of date</p><p>This section is the state on 28 November. The current state is in <a href="#u5">U5</a>, and the list of changes is in <a href="#u0">the update</a>.</p></div>
 
 <h3>Status board</h3>
 <div class="scroll"><table>
@@ -745,6 +758,22 @@ G = 0.725 − 0.70 = 0.025</pre>
 <tr><td>Job-queue and container folder</td><td>Deleted</td><td>Built for servers that are gone, unused by the final method</td><td>Keep it: the proposal's fault-tolerance check would remain testable. It is therefore not run, and the paper must say so</td><td><span class="tag n">N</span></td></tr>
 <tr><td>Sources</td><td>Only from 2021 or later, read in full</td><td>Fresh, checkable</td><td>Older classics: easier to find, and not allowed by the rule</td><td><span class="tag n">N</span></td></tr>
 <tr><td>Reporting</td><td>Report whatever the frozen test says; predictions first</td><td>Prevents tuning toward the answer</td><td>Pick the favourable numbers</td><td><span class="tag n">N</span></td></tr>
+<tr><td>One method everywhere <span class="tag">NEW</span></td><td>Fixed split, 10 independent networks per recipe</td><td>The proposal's design, and it avoids two methods for two questions</td><td>5-fold for scoring and 10 networks for statistics: two methods to explain</td><td><span class="tag n">N</span></td></tr>
+<tr><td>The pass bar <span class="tag">NEW</span></td><td>0.75, stated plainly with its timing</td><td>D reached 0.789 and the bar was changed after seeing it, so the paper says exactly that</td><td>Keep 0.80 and call D a fail, or drop D</td><td><span class="tag n">N</span></td></tr>
+<tr><td>Hadad fakes <span class="tag">NEW</span></td><td>Cited only, not rebuilt as study arms</td><td>The study is about our recipes. Recreating theirs is not needed for the question</td><td>Keep HS and HF as arms: more breadth, more to explain</td><td><span class="tag n">N</span></td></tr>
+<tr><td>Strict subset <span class="tag">NEW</span></td><td>Run as a check, main build stays</td><td>It was not better matched and it halves the data</td><td>Switch to the strict build</td><td><span class="tag n">N</span></td></tr>
+<tr><td>Reject a recipe for being easy? <span class="tag">NEW</span></td><td>No. Matching, coverage and the gate decide</td><td>"Easy" was a standard only D could meet. It was withdrawn on 30 November</td><td>Judge by how hard the recipe is: C and E would both fail</td><td><span class="tag n">N</span></td></tr>
+<tr><td>Generator, Recipe E <span class="tag">NEW</span></td><td>Kept as a third recipe, order 5</td><td>Exact make-up with no coverage limit</td><td>Drop it</td><td><span class="tag n">N</span></td></tr>
+<tr><td>Cross-scoring <span class="tag">NEW</span></td><td>Descriptive only</td><td>The study asks what networks learned, not which transfers</td><td>Use it as a gate for recipes</td><td><span class="tag a">AI</span></td></tr>
+<tr><td>The analysis plan <span class="tag">NEW</span></td><td>Written and committed before any across-recipe number</td><td>Stops the result steering the analysis</td><td>Analyse first and decide afterwards</td><td><span class="tag n">N</span></td></tr>
+<tr><td>Margin rule and three comparisons <span class="tag">NEW</span></td><td>Proposal's margin kept, per comparison. C with D main, the E pairs exploratory</td><td>The rule is the proposal's. E came after it</td><td>One margin for all, or all three as main tests</td><td><span class="tag n">N</span> / <span class="tag a">AI</span></td></tr>
+<tr><td>Motif second look on D <span class="tag">NEW</span></td><td>One D network (seed 201) and the shuffled-label control, with the first trial's settings and TBP rule unchanged, all fixed before the run. A fail means stop, with no variants. Result: the TATA box was found in the real network and not in the control (U6)</td><td>Settings or a window chosen after seeing a fail would not count as a pass (the rule of the first trial). One network keeps the first look small</td><td>Tune until it passes, or run all 30 networks at once: more evidence, but hours of running and a chance to steer the result</td><td><span class="tag n">N</span> / <span class="tag a">AI</span></td></tr>
+<tr><td>Motif look at C and E <span class="tag">NEW</span></td><td>One network each (C seed 101, E seed 501), the same pass rule, and the saved D-trained control reused. Result: found in C, not in E (U6 addendum)</td><td>Nicholas asked for "the same thing" as D. Seeds were the first of each recipe</td><td>All 10 seeds per recipe, or train a shuffled-label control for C and for E: more evidence, more hours. Today the control checks the tool and not the recipe</td><td><span class="tag n">N</span> / <span class="tag a">AI</span></td></tr>
+<tr><td>Shuffled-label controls for every recipe <span class="tag">NEW</span></td><td>30 controls, 10 per recipe, through the same motif route as the real networks, fixed first. Result: 0 of 30 recover the TBP (U6, second addendum)</td><td>Nicholas did not want the D control reused for C and E. "More is better", so 10 per recipe, which gives an exact upper limit of 26% per recipe and 9.5% pooled</td><td>Reuse the one D control (rejected), or 3 to 5 per recipe: faster but a looser limit</td><td><span class="tag n">N</span> / <span class="tag a">AI</span></td></tr>
+<tr><td>Motif route on all 30 real networks <span class="tag">NEW</span></td><td>The other 27 networks with the same route and pass rule. The count per recipe is shown next to the control count with exact intervals. No pass or fail and no further test. Result: C 8, D 7, E 0 of 10</td><td>One network per recipe cannot show how typical it is. Fixed before the run so that the result could not be steered</td><td>A per-recipe pass threshold, or a test of real against control counts: a firmer verdict, but one more choice to make without data</td><td><span class="tag n">N</span> / <span class="tag a">AI</span></td></tr>
+<tr><td>Motif-family comparison of the 30 networks <span class="tag">NEW</span></td><td>Jaccard of family sets, the gap G and the test of the recipe-to-recipe test. A pattern counts at q 0.05 or better, families from JASPAR's labels, Check A drops families found in 3 or more of 30 controls, "shared" means 6 of 10 and 2 of 10. All fixed before any set was built. Result: C with D is different as planned and inconclusive under Check A (U6, second addendum)</td><td>The proposal's main measure is Jaccard of motif-family sets. Nicholas chose JASPAR's own labels over waiting for Jovanney's mapping. Check A comes from the idea of Check 4 in the decision rules (agreement must beat a shuffled-label network). The numbers 3, 6 and 2 are mine and have no data behind them</td><td>Top-3 matches, a looser q, or Jovanney's family mapping: other sets, but they would be chosen after seeing this result, so they would be a new exploratory analysis</td><td><span class="tag n">N</span> / <span class="tag a">AI</span></td></tr>
+<tr><td>Position controls: mask the central 100 letters <span class="tag">NEW</span></td><td>Part A hides the centre at test time on the 30 saved networks, part B repeats the recipe-to-recipe test outside the centre, part C trains 30 new networks on windows with the centre masked as N. Masking is done by swapping the letter encoder inside the notebook only. Result: AUROC drops 0.03 to 0.05, the result stays "different" (U6, third addendum)</td><td>The proposal lists position controls. The width (100) and the N coding are the proposal's and my reading of it. I chose the training order (interleaved C, D, E) so a stopped run stays balanced</td><td>Mask other widths, or random letters. Random letters were run only at test time and differ for D by 0.032</td><td><span class="tag a">AI</span></td></tr>
+<tr><td>Importance maps for the strict-subset networks <span class="tag">NEW</span></td><td>The 20 strict C and D networks explained on the 857 strict test promoters, then the recipe-to-recipe test. "Holds" means the same outcome category as the main one. Result: different, G +0.492 (U6, third addendum)</td><td>It was listed as open in U5. 857 promoters halves the run time compared with 1,792, and the main maps are cut to the same promoters for a like-for-like comparison</td><td>All 1,792 promoters for each strict network, about twice as long</td><td><span class="tag a">AI</span></td></tr>
 </tbody></table></div>
 
 <!-- ============================================================ -->
@@ -785,7 +814,550 @@ G = 0.725 − 0.70 = 0.025</pre>
 <tr><td>Tier 1 / Tier 2</td><td>The strict and the looser limits for a fake to count as matched.</td></tr>
 <tr><td>TF-MoDISco / Tomtom</td><td>Tools that group important stretches into motifs and match them to JASPAR.</td></tr>
 <tr><td>TSS</td><td>Transcription start site: where copying of a gene begins.</td></tr>
+<tr><td>Cross-scoring <span class="tag">NEW</span></td><td>Scoring a trained network on the test windows of another recipe, with no new training.</td></tr>
+<tr><td>Exploratory comparison <span class="tag">NEW</span></td><td>A comparison not planned in the proposal, labelled so and reported with its raw p-value.</td></tr>
+<tr><td>Fingerprint test <span class="tag">NEW</span></td><td>Training a network to tell a fake from natural genome windows. A score near 0.5 means the fake looks natural.</td></tr>
+<tr><td>Markov chain <span class="tag">NEW</span></td><td>A letter-by-letter model in which the next letter depends on the few letters before it.</td></tr>
+<tr><td>Recipe E <span class="tag">NEW</span></td><td>The generated fake: exact G, C and CpG counts per zone, copied repeat mask, other letters from a Markov chain.</td></tr>
+<tr><td>Strict subset <span class="tag">NEW</span></td><td>The 4,529-pair build of D under the strict limits, used as a sensitivity check.</td></tr>
 </tbody></table></div>
+
+<!-- ============================================================ -->
+<!-- UPDATE OF 2 DECEMBER 2026 (appended after the glossary) -->
+<!-- ============================================================ -->
+<h2 id="u0">Update of 2 December 2026: what changed since the parts above</h2>
+<p>Parts 1 to 13 describe the project as it stood on 28 November. Since then six things happened up to 2 December, a seventh on 3 December and an eighth on 4 and 5 December (both in U6). This update tells them in the order they happened. Each part starts from a small example, so you can read it without the earlier parts, but the words "recipe", "agreement" and "gate" are explained in Parts 4, 9 and 7.</p>
+
+<div class="scroll"><table>
+<thead><tr><th>Date</th><th>What happened</th><th>The result in one line</th><th>Read</th></tr></thead>
+<tbody>
+<tr><td>28 to 30 Nov</td><td>Decisions by Nicholas: one method everywhere, Hadad fakes cited only, 0.75 stated plainly</td><td>The study is now C, D and (later) E, each with 10 networks on one fixed split</td><td><a href="#u0">below</a></td></tr>
+<tr><td>29 Nov</td><td>Check 1: train on only the best-matched pairs</td><td>No gain. D falls from 0.789 to 0.759, because it is half the data</td><td><a href="#u1">U1</a></td></tr>
+<tr><td>29 Nov</td><td>Check 2: a generated fake (Recipe E) instead of one found in the genome</td><td>Exact make-up, full coverage, but a network can tell it from natural DNA</td><td><a href="#u2">U2</a></td></tr>
+<tr><td>30 Nov</td><td>Cross-scoring: test each network on the other recipes' fakes</td><td>C networks do not carry over (0.62). D networks do (0.78)</td><td><a href="#u3">U3</a></td></tr>
+<tr><td>2 Dec</td><td>Ten networks trained against E, importance maps for all 30 networks finished</td><td>E networks agree with each other at 0.84, like C</td><td><a href="#u4">U4</a></td></tr>
+<tr><td>2 Dec</td><td><b>The recipe-to-recipe test</b> (the main test of the study), run once, after its plan was fixed</td><td>All three comparisons come out "different". Networks agree far more within a recipe than across recipes</td><td><a href="#u4">U4</a></td></tr>
+<tr><td>3 Dec</td><td>The motif second look: TF-MoDISco and Tomtom on one D network and on the control</td><td>The D and C networks tested show the TATA box (TBP). The E network and the control do not</td><td><a href="#u6">U6</a></td></tr>
+<tr><td>4 to 5 Dec</td><td>The motif route on all 30 real networks, 30 shuffled-label controls (10 per recipe) and a comparison of motif families</td><td>TATA box in 8 of 10 C and 7 of 10 D networks, 0 of 10 E, 0 of 30 controls. The family comparison is inconclusive on its main comparison</td><td><a href="#u6">U6</a></td></tr>
+</tbody></table></div>
+
+<div class="box warn">
+<p class="label">Statements in Parts 1 to 13 that are now out of date</p>
+<ul>
+<li><b>"5-fold check" and the 0.7927 figure for D</b> (Parts 7 and 8): Nicholas decided on 29 November that one method is used everywhere: the one fixed split with 10 independent networks per recipe. The 5-fold numbers remain in the logs as earlier evidence. The headline D number is 0.7886.</li>
+<li><b>The 0.80 gate "not decided"</b> (Parts 7 and 11): the paper states the bar as 0.75 plainly, with its timing (the proposal said 0.80, D reached 0.789, the 0.75 was set after seeing that). Nicholas says he has already discussed this with his lecturer. The lecturer's answer is not recorded in the project files.</li>
+<li><b>"Provisional, 224 promoters"</b> (Part 9): the importance maps are now complete for all 1,792 test promoters. The numbers are in U4.</li>
+<li><b>"The H1 test is not run"</b> (Parts 1 and 11): it has been run. See U4.</li>
+<li><b>The Hadad fakes HS and HF</b> (Parts 5, 8, 11): they are no longer part of the study. Nicholas decided the paper cites their work and does not recreate it. Their 5-fold numbers stay as side evidence.</li>
+<li><b>Model depth:</b> Nicholas decided it is fine as it is. <code>wide_12</code> stays and <code>deep_12</code> is not needed.</li>
+<li><b>"The motif route has not been rerun"</b> (U4, U5 and the status row in U5): a small version was run on 3 December, on one network per recipe and a control, and a full version on 4 and 5 December with 10 networks per recipe and 30 shuffled-label controls. See <a href="#u6">U6</a>.</li>
+<li><b>The status board in Part 11</b> is the 28 November board. The current one is in <a href="#u5">U5</a>.</li>
+</ul>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="u1">U1. Check 1: would only the best-matched pairs make the fakes better?</h2>
+
+<div class="box example">
+<p class="label">Tiny example</p>
+<p>You want to test a coin detector with fake coins. You have 9,174 fakes, and each one was made to match a real coin. Someone suggests: "use only the 4,529 fakes that match their real coin most closely. Surely those are the best test." You would then have fewer fakes to test with, but, you hope, more convincing ones.</p>
+</div>
+
+<p>This was Nicholas's idea after the 28 November review. The earlier, stricter build of Recipe D (4,529 promoters) had been set aside because it covered too few promoters. The saved checks of both builds showed something we had not noticed: <b>the 9,174 build already met every similarity limit at the strict level</b>. Only its coverage (31% of all promoters) was at the looser level. So the 4,529 subset was not better matched. It was only smaller. Its worst difference between a promoter and its fake was 0.033 against 0.021 for the main build, and the lookalike-spotter scored 0.505 against 0.509. We still ran it, to see what it costs and buys: 10 networks per recipe on those 4,529 promoters, same network, same settings, same seeds.</p>
+
+<div class="scroll"><table>
+<thead><tr><th>Recipe</th><th class="num">Runs</th><th class="num">Mean test AUROC</th><th class="num">Spread</th><th class="num">Runs at 0.75 or more</th><th class="num">Main experiment</th></tr></thead>
+<tbody>
+<tr><td><b>C</b></td><td class="num">10</td><td class="num">0.9458</td><td class="num">0.0017</td><td class="num">10</td><td class="num">0.9574</td></tr>
+<tr><td><b>D</b></td><td class="num">10</td><td class="num">0.7590</td><td class="num">0.0053</td><td class="num">9</td><td class="num">0.7886</td></tr>
+</tbody></table></div>
+
+<p><b>Reading.</b> Using only the strictly matched pairs did not raise any score. D fell by 0.030 and C by 0.012. That is what half the data costs: the learning curve of D predicts a drop of about 0.04 for half the data. So the strict subset buys nothing we can measure and costs half the data. <b>The main build of 9,174 stays.</b> The result also shows that "C is easy, D is harder" holds in both builds.</p>
+
+<p><b>Predictions written before the run:</b> D between 0.72 and 0.77 (hit), C between 0.94 and 0.96 (hit), no D run at 0.80 (hit), D spread 0.004 to 0.015 (hit). One miss: I predicted fewer than half of the D runs would reach 0.75, and 9 of 10 did.</p>
+
+<div class="box why">
+<p class="label">Why we picked this</p>
+<div class="field"><b>Picked:</b> run the strict subset as a sensitivity check and keep the 9,174 build as the main one. <span class="tag n">NICHOLAS</span> asked for the run, the build stays by the numbers above.</div>
+<div class="field"><b>Why:</b> it answers "is the poor score of D caused by sloppy matching?" with data: no, because the strictly matched half scores lower, not higher.</div>
+<div class="field"><b>Instead:</b> switch the whole study to the strict build. It would have halved the data for every recipe and not improved the matching.</div>
+</div>
+
+<div class="box skeptic">
+<p class="label">Skeptic's corner</p>
+<div class="qa"><p class="q">"Can you compare 0.759 with 0.789 directly?"</p>
+<p class="a">Only roughly. The test sets differ (857 promoters against 1,792), so the comparison is indicative. The drop is about what the learning curve predicts, which is why we read it as "half the data" and not as "worse matching".</p></div>
+<div class="qa"><p class="q">"Did you make importance maps for these networks too?"</p>
+<p class="a">No. Whether agreement between networks is also stable across the two builds is not tested.</p></div>
+</div>
+
+<div class="box check">
+<p class="label">Checkpoint</p>
+<p>You should be able to say: the stricter build of D was not better matched, only smaller. Training on it gave lower scores for both recipes, as half the data does. So the 9,174 build stays as the main one.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="u2">U2. Check 2: write a fake instead of searching for one (Recipe E)</h2>
+
+<div class="box example">
+<p class="label">Tiny example</p>
+<p>A real promoter zone has 10 letters with 2 G, 2 C and one "CG" pair. The old way (Recipe D) searches the whole genome for a 10-letter window with the same counts. Sometimes none exists. The new way <b>writes</b> one: choose any 10 letters with exactly 2 G, 2 C and one CG, filling the other positions letter by letter from a model of natural DNA (each next letter depends on the few letters before it). Now a partner always exists, and the counts are exact.</p>
+</div>
+
+<p>The idea was Nicholas's. Searching has a built-in limit: for G- and C-rich promoters the genome has few close partners, which is why D is restricted to the lowest-GC 40% of promoters and ends up covering 31% of all of them. A writer has no such limit. For each of the 9,174 promoters, the generator produced a 601-letter window whose G, C and CpG counts in each of the three zones are exactly the promoter's, with the promoter's repeat mask copied. The other letters come from a <b>Markov chain</b> (the next letter depends on the previous 2, or the previous 5, letters) trained on natural D windows from the training split only. We call this <b>Recipe E</b>.</p>
+
+<h3>Did it work as a generator?</h3>
+<p>Yes, on its own terms. All 9,174 fakes hit all 12 matched counts exactly, for both chain orders, in under two minutes. Coverage is 100% of the promoters.</p>
+
+<h3>Can a network tell the fake from natural DNA?</h3>
+<p>This is the <b>fingerprint test</b> of the proposal: train a network to tell the fake from natural genome windows of matched make-up (Recipe D). A score near 0.5 would mean the fake looks as natural as D. A high score means the fake carries something unnatural.</p>
+<div class="scroll"><table>
+<thead><tr><th>Task (3 networks each)</th><th class="num">Mean test AUROC</th><th>Predicted</th></tr></thead>
+<tbody>
+<tr><td>Fake of order 2 against natural D</td><td class="num">0.9413</td><td>0.65 to 0.90, <b>missed high</b></td></tr>
+<tr><td>Fake of order 5 against natural D</td><td class="num">0.9190</td><td>0.55 to 0.80, <b>missed high</b></td></tr>
+<tr><td>Scrambled C against natural D (reference)</td><td class="num">0.9403</td><td>0.85 to 0.97, hit</td></tr>
+<tr><td>Real promoter against fake of order 5</td><td class="num">0.9615</td><td>0.75 to 0.92, <b>missed high</b></td></tr>
+</tbody></table></div>
+<p>A network separates the generated fakes from natural DNA about as easily as it separates the scrambled C from it. Raising the chain order from 2 to 5 lowered the score only from 0.941 to 0.919. What is missing from the fakes is longer-range structure that natural DNA has and a short Markov chain does not. A network finds it easily.</p>
+
+<div class="box warn">
+<p class="label">A correction made along the way</p>
+<p>My first verdict on 29 November was "the generator carries artifacts, so it is not a replacement for D". Nicholas challenged it on 30 November, and he was right. That verdict applied a rule that I had made up: that a good fake must be as natural and as hard as D. The project's own criteria are matching, coverage and the learning gate, and the generator passes all three. "Easy" is not a valid reason to reject a recipe. What the fingerprint shows is something else: a network can separate these fakes from natural DNA, which matters for <i>what an E-trained network learns</i>, not for whether E may be used. The verdict was withdrawn and the generator was reopened. It stays as a third recipe, and the decision about it rests on comparisons with the other recipes (U3, U4).</p>
+</div>
+
+<div class="box why">
+<p class="label">Why we picked this</p>
+<div class="field"><b>Picked:</b> keep the generator as a third recipe (<span class="tag n">NICHOLAS</span>), with chain order 5, the order whose fakes a network found less easy to detect in the probe.</div>
+<div class="field"><b>Why:</b> it matches the make-up exactly with no coverage limit, and it is a cheap way to see whether "easy to separate from natural DNA" is a property of synthetic fakes in general, or of C only.</div>
+<div class="field"><b>Instead:</b> drop it because its fakes are easy. That would apply a standard that Recipe D is the only one to meet, and the project had agreed that "easy" is not a reason to reject a recipe.</div>
+</div>
+
+<div class="box skeptic">
+<p class="label">Skeptic's corner</p>
+<div class="qa"><p class="q">"Is the generator a new method?"</p>
+<p class="a">This document does not claim that. The rule of the project is that novelty must trace to a 2021-or-later source. The literature searches are in <code>docs/negative_methods_literature.md</code>. Until the paper says otherwise, E is "a third recipe we tried", not a contribution.</p></div>
+<div class="qa"><p class="q">"Could a better generator be close to natural?"</p>
+<p class="a">Possibly. A trained deep generative model, or a natural window with a few letters edited to hit the counts, were not tested. The first is much more work, and the second cannot reach the G and C-rich promoters, which was the reason to look for a generator.</p></div>
+</div>
+
+<div class="box check">
+<p class="label">Checkpoint</p>
+<p>You should be able to say: instead of searching the genome for a lookalike, the generator writes one with the exact counts. It covers every promoter. A network can still tell it from natural DNA, about as easily as it can tell C. That is a statement about what E-trained networks may learn, not a reason to reject E.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="u3">U3. Do networks carry over to other kinds of fake? (cross-scoring)</h2>
+
+<div class="box example">
+<p class="label">Tiny example</p>
+<p>A student practises with practice tests from teacher A and scores 96%. Then they sit a test from teacher B and score 62%. They did not learn the subject. They learned teacher A's habits. A second student who practised with teacher B scores 79% on B and 78% on A's test. That one learned something that works on both.</p>
+</div>
+
+<p>Cross-scoring is exactly this. No new training: each trained network is scored on the test windows of the other recipes. The real promoters are the same 1,792 in every column, only the fakes differ.</p>
+<div class="scroll"><table>
+<thead><tr><th>Trained against</th><th class="num">Scored on C windows</th><th class="num">Scored on D windows</th><th class="num">Scored on E windows</th></tr></thead>
+<tbody>
+<tr><td><b>C</b> (10 networks)</td><td class="num"><b>0.9574</b></td><td class="num">0.6214</td><td class="num">not computed</td></tr>
+<tr><td><b>D</b> (10 networks)</td><td class="num">0.7762</td><td class="num"><b>0.7886</b></td><td class="num">not computed</td></tr>
+<tr><td><b>E</b> (10 networks, order 5)</td><td class="num">0.6750</td><td class="num">0.6797</td><td class="num"><b>0.9602</b></td></tr>
+</tbody></table></div>
+
+<p><b>Reading (descriptive).</b></p>
+<ul>
+<li>A C network drops from 0.957 to 0.621 on natural D windows. Most of its score came from a cue that natural windows do not carry. 0.62 is still above chance, so some of what it learned is real.</li>
+<li>A D network loses almost nothing on C windows (0.776 against 0.789). What it learned works against both kinds of fake. This fits D being a fair question, though it does not prove it.</li>
+<li>An E network scores 0.96 on its own fakes and 0.68 on natural D windows, a little better than the C networks and well below the D networks. It does not carry over to C windows either (0.675). I expected it to, since C windows are also synthetic. So the cue of E and the cue of C are not the same one.</li>
+<li>A high score on its own recipe therefore says little about whether a network learned promoter features. Transfer to natural negatives is the better sign.</li>
+</ul>
+<p><b>Misses against my predictions:</b> D networks on C windows came in below the predicted 0.80 to 0.95, and E networks on C windows came in below the predicted 0.80 to 0.97. The rest hit.</p>
+
+<div class="box why">
+<p class="label">Why we picked this</p>
+<div class="field"><b>Picked:</b> treat cross-scoring and the E-network transfer as descriptive only. <span class="tag a">AI ASSISTANT</span></div>
+<div class="field"><b>Why:</b> the question the study asks is about what networks learned, measured by importance maps (U4). Transfer scores support that story but are not the test.</div>
+<div class="field"><b>Instead:</b> use transfer as a gate for which recipes enter the study. That would have made the C recipe fail for being too easy, which is the standard we withdrew in U2.</div>
+</div>
+
+<div class="box skeptic">
+<p class="label">Skeptic's corner</p>
+<div class="qa"><p class="q">"Is the 3 by 3 table complete?"</p>
+<p class="a">No. The C and D networks were not scored on E windows. The E fakes were built after the first 20 networks were trained.</p></div>
+<div class="qa"><p class="q">"Does 0.78 on C windows mean D networks are better at finding promoters?"</p>
+<p class="a">It says they work against two kinds of negative. It does not say how they would score against real unrelated genome, which is a different, bigger test.</p></div>
+</div>
+
+<div class="box check">
+<p class="label">Checkpoint</p>
+<p>You should be able to say: networks trained against C collapse on natural windows, networks trained against D hold up on both, and networks trained against E sit between them and also fail on C windows. The cues learned from the three recipes are different.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="u4">U4. The main test: do the recipes agree with each other?</h2>
+
+<h3>First, the full maps</h3>
+<p>The importance maps (Part 9) are now finished for all 30 networks (10 each for C, D and E) on all 1,792 test promoters. The "provisional" numbers of Part 9 are replaced by these:</p>
+<div class="scroll"><table>
+<thead><tr><th>Pairs of</th><th class="num">How many</th><th class="num">Mean agreement</th><th class="num">Range</th></tr></thead>
+<tbody>
+<tr><td>C with C</td><td class="num">45</td><td class="num"><b>0.8508</b></td><td class="num">0.837 to 0.867</td></tr>
+<tr><td>D with D</td><td class="num">45</td><td class="num"><b>0.6039</b></td><td class="num">0.576 to 0.626</td></tr>
+<tr><td>E with E</td><td class="num">45</td><td class="num"><b>0.8432</b></td><td class="num">0.834 to 0.851</td></tr>
+<tr><td>Control with C, D, E</td><td class="num">10 each</td><td class="num">-0.003, 0.014, 0.015</td><td class="num">-0.006 to 0.020</td></tr>
+</tbody></table></div>
+<p>Networks trained on real labels agree far above the label-shuffled control in every recipe, so the measure sees learned structure. E with E (0.843) was inside my predicted 0.55 to 0.90.</p>
+
+<h3>The plan, written before the number</h3>
+<div class="box example">
+<p class="label">Tiny example</p>
+<p>Three groups of 10 students each mark the 1,792 same essays, underlining the sentences that matter. Students in group C agree with each other at 0.85. Group D agrees with itself at 0.60. Now you ask: how much does a student of C agree with a student of D? If the recipe made no difference, that number would be around the within-group agreement. If it is far lower, the recipes matter. The <b>gap G</b> is the average of the two within-group agreements minus the across-group agreement.</p>
+</div>
+<p>The proposal's main test (H1) asks exactly this for C and D. Because the outcome could be steered by how it is analysed, the analysis was written down and committed <b>before any across-recipe number existed</b> (<code>docs/h1_analysis_plan.md</code>). It fixed: the measure (mean over promoters of the rank correlation between two networks' 561 importance values), which networks (all runs, seeds 101 to 110, 201 to 210, 501 to 510), the statistics (an exact permutation test over all 184,756 ways of relabelling the 20 networks, and a bootstrap of 10,000 resamples), the margin for "same", and what is reported whatever happens. <b>Three comparisons</b>: C with D (the main test), and C with E and D with E (exploratory, because E was added after the proposal).</p>
+
+<h3>The result</h3>
+<div class="scroll"><table>
+<thead><tr><th></th><th class="num">C</th><th class="num">D</th><th class="num">E</th></tr></thead>
+<tbody>
+<tr><td><b>C</b></td><td class="num"><b>0.851</b></td><td class="num">0.210</td><td class="num">0.071</td></tr>
+<tr><td><b>D</b></td><td class="num">0.210</td><td class="num"><b>0.604</b></td><td class="num">0.245</td></tr>
+<tr><td><b>E</b></td><td class="num">0.071</td><td class="num">0.245</td><td class="num"><b>0.843</b></td></tr>
+</tbody></table></div>
+<p>The bold diagonal is agreement within a recipe, the other cells between two recipes.</p>
+
+<div class="scroll"><table>
+<thead><tr><th>Comparison</th><th>Status</th><th class="num">Gap G</th><th class="num">95% interval</th><th class="num">p-value</th><th class="num">Margin</th><th>Outcome</th></tr></thead>
+<tbody>
+<tr><td>C with D</td><td>main test</td><td class="num">+0.517</td><td class="num">+0.510 to +0.525</td><td class="num">1.08e-05</td><td class="num">0.0623</td><td><b>different</b></td></tr>
+<tr><td>C with E</td><td>exploratory</td><td class="num">+0.776</td><td class="num">+0.769 to +0.784</td><td class="num">1.08e-05</td><td class="num">0.0300</td><td><b>different</b></td></tr>
+<tr><td>D with E</td><td>exploratory</td><td class="num">+0.479</td><td class="num">+0.470 to +0.487</td><td class="num">1.08e-05</td><td class="num">0.0603</td><td><b>different</b></td></tr>
+</tbody></table></div>
+<p>All three are "different", also when the margin is set to 0.03 or 0.10 (the two ends of the allowed range). 1.08e-05 is the smallest p-value this test can give: the observed split of networks into recipes was the most extreme of all 184,756. All three also pass the stricter threshold of 0.0167 (0.05 divided by 3) that would apply if the three were read as one family.</p>
+
+<p><b>Against my predictions, written first.</b> Hits: all three "different", p under 0.001, the margins, no "different within the margin", E with E inside its range. <b>Misses:</b> agreement across recipes was lower than I predicted (0.21, 0.07, 0.245 where I said at least 0.30), and the gap G for C with D was larger than predicted (0.52 against 0.05 to 0.35).</p>
+
+<h3>What this says, and what it does not</h3>
+<ul>
+<li><b>It says:</b> networks trained against one recipe agree on which positions matter far more than they agree with networks trained against another. This holds for every pair. On this measure, the main hypothesis of the proposal (H1, that the C and D networks would turn out equivalent) is not supported.</li>
+<li><b>C and E agree only 0.07</b>, close to the control's level (about 0.01), although each recipe's networks agree at 0.85 within itself. Whatever C networks rely on and whatever E networks rely on is specific to its own recipe, and the two are not shared. Both recipes are synthetic, and still their cues differ.</li>
+<li><b>D agrees most with the others</b> (0.21 and 0.245). It fits U3: D networks carry over best.</li>
+<li><b>It does not show</b> that any recipe's networks found promoter motifs. ISM describes the networks, not the cell. Agreement across networks could be a shared use of recipe-specific cues, or of letter composition. The motif route and the position controls have not been run.</li>
+</ul>
+
+<div class="box why">
+<p class="label">Why we picked this</p>
+<div class="field"><b>Picked:</b> keep the proposal's margin rule (half the spread of within-recipe agreement, kept between 0.03 and 0.10), with the margin worked out per comparison from the two recipes involved, and the outcome also shown at 0.03 and 0.10. <span class="tag n">NICHOLAS</span> kept the rule. <span class="tag a">AI ASSISTANT</span> chose the per-comparison reading and the sensitivity, and Nicholas confirmed them on 2 December.</div>
+<div class="field"><b>Why:</b> the proposal derived the margin only for C and D. A third recipe needs a rule, and the same rule applied to the two recipes involved reproduces the original number for C and D (0.0623). Showing the two ends makes it visible that the margin does not change the outcome.</div>
+<div class="field"><b>Instead:</b> choose one margin for all comparisons, or tune it. Either could be steered after seeing the result.</div>
+</div>
+
+<div class="box why">
+<p class="label">Why we picked this</p>
+<div class="field"><b>Picked:</b> C with D is the main test and the two E comparisons are exploratory, with raw p-values shown. <span class="tag n">NICHOLAS</span> asked for all three pairs, <span class="tag a">AI ASSISTANT</span> proposed the labels, confirmed by Nicholas.</div>
+<div class="field"><b>Why:</b> E is a third arm added after the proposal. Calling it exploratory is honest and costs nothing, since all three pass even the stricter threshold.</div>
+<div class="field"><b>Instead:</b> treat all three as equal main tests, which would claim more than the plan promised.</div>
+</div>
+
+<div class="box skeptic">
+<p class="label">Skeptic's corner</p>
+<div class="qa"><p class="q">"The gap for C with D is huge. Is that the strength of the finding?"</p>
+<p class="a">Partly it is a level effect. G is the within-recipe average minus the across-recipe value, and C's within-recipe agreement (0.85) is much higher than D's (0.60). The outcome "different" holds either way, but the size of G alone is not a measure of how much promoter signal is shared.</p></div>
+<div class="qa"><p class="q">"Why is C with E only 0.07 when both are synthetic?"</p>
+<p class="a">We do not know. A guess: C networks use a trace of scrambling inside blocks, E networks use the missing long-range structure of natural DNA, and each is a different shortcut. That guess is untested.</p></div>
+<div class="qa"><p class="q">"Did you choose the analysis after seeing the data?"</p>
+<p class="a">No. The plan was committed before any across-recipe value existed, with my predictions written at the top of the notebook. The plan was not changed after the result. Anything beyond it will be labelled as made after the result.</p></div>
+<div class="qa"><p class="q">"Does 'different' mean the D recipe is the best one?"</p>
+<p class="a">No. It says the networks respond to the sequence differently. It does not rank the recipes. Which recipe is a fair negative is judged by the matching checks, coverage and the transfer scores.</p></div>
+</div>
+
+<div class="box check">
+<p class="label">Checkpoint</p>
+<p>You should be able to say: with the analysis fixed first, networks trained against different fakes agree with each other much less than networks trained against the same fake, for all three pairs. The measure shows how alike two networks respond. It does not show that they found real promoter motifs.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="u5">U5. Where we are on 2 December, and what is open</h2>
+
+<div class="scroll"><table>
+<thead><tr><th>Part</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>10 networks per recipe for C, D and E, weights saved</td><td class="status-done">Done</td></tr>
+<tr><td>Strict-subset check (U1)</td><td class="status-done">Done. No gain</td></tr>
+<tr><td>Generator probe and Recipe E (U2)</td><td class="status-done">Done. Kept as a third recipe</td></tr>
+<tr><td>Cross-scoring (U3)</td><td class="status-done">Done, descriptive. C and D networks not yet scored on E windows</td></tr>
+<tr><td>Importance maps for all 30 networks, on all 1,792 promoters</td><td class="status-done">Done</td></tr>
+<tr><td>Within-recipe agreement for C, D and E</td><td class="status-done">Done</td></tr>
+<tr><td>The recipe-to-recipe test, three comparisons (U4)</td><td class="status-done">Done. All "different"</td></tr>
+<tr><td>Motif route (TF-MoDISco and Tomtom)</td><td class="status-done">Done (U6, second addendum): TATA box found in 8 of 10 C and 7 of 10 D networks, in 0 of 10 E, and in 0 of 30 shuffled-label controls. The family comparison between recipes is inconclusive on its main comparison</td></tr>
+<tr><td>Position controls (masking the central 100 letters)</td><td class="status-done">Done (U6, third addendum). Hiding the centre barely changes any recipe, and the recipe-to-recipe result stays "different" outside the centre. The other two position analyses of the proposal are not re-checked here</td></tr>
+<tr><td>Importance maps for the strict-subset networks</td><td class="status-done">Done (U6, third addendum). C with D is still "different", G +0.492</td></tr>
+<tr><td>Paper</td><td class="status-open">Not written. A short progress draft was handed to Jovanney for the IEEE deadline</td></tr>
+<tr><td>Repository</td><td class="status-open">Work up to 29 November is pushed. Later work is committed on the laptop only. Nothing is pushed without Nicholas saying so</td></tr>
+</tbody></table></div>
+
+<h3>Decisions and questions still open</h3>
+<ol>
+<li><b>Which comes next:</b> your overall read of the study, before the paper is built. The motif second look, the position controls and the strict-subset maps are all done (U6). What the position controls could not settle: whether the agreement in U4 comes from letter composition or recipe-specific cues. They show only that it is not concentrated in the 100 letters around the gene start.</li>
+<li><b>Whether the paper presents E as a third arm</b> and what it says about its novelty (U2).</li>
+<li><b>The C-with-E puzzle</b> (U4): why two synthetic recipes agree at only 0.07. Untested ideas exist, and none has been planned.</li>
+<li><b>The lecturer's answer</b> on the 0.75 bar is not recorded in the project files.</li>
+</ol>
+
+<h3>What we know, what we suspect, what we do not know</h3>
+<div class="scroll"><table>
+<thead><tr><th>Know (measured)</th><th>Suspect (reasoned, not proven)</th><th>Do not know</th></tr></thead>
+<tbody>
+<tr>
+<td>Networks trained against C, D or E each agree with their own recipe far above a control. They agree across recipes far less (0.07 to 0.25), so all three comparisons are "different". C networks do not carry over to natural windows (0.62). D networks do (0.78). Using only the best-matched pairs does not help.</td>
+<td>C's and E's cues are two different shortcuts. The shared use of a recipe-specific cue is what keeps agreement high within C and within E.</td>
+<td>Whether any of the shared patterns are real promoter motifs. Why C and E share so little. How C and D networks score on E windows. Whether the result holds for a different network design or for G and C-rich promoters.</td>
+</tr></tbody></table></div>
+
+<h3>Honest weaknesses added since 28 November</h3>
+<ul>
+<li>The agreement measure is one measure. The proposal's main route, motifs, was rerun on 3 to 5 December (U6) and its family comparison is not conclusive, so "different" says the networks respond differently, not that their motifs differ.</li>
+<li>The gap G mixes how much networks of the two recipes disagree with how consistent each recipe is within itself.</li>
+<li>E was added after the proposal, so its two comparisons are exploratory.</li>
+<li>The 0.75 bar was set after its result was known. It is stated plainly, but it is still a post-hoc change.</li>
+<li>The network design was found on D with test scores visible (unchanged from Part 8).</li>
+</ul>
+
+<!-- ============================================================ -->
+
+<!-- ============================================================ -->
+<h2 id="u6">U6. The motif second look: can the motif finder find the TATA box? (3 December)</h2>
+
+<div class="box example">
+<p class="label">Tiny example</p>
+<p>A TATA box is a six-letter word, TATAAA, that sits about 30 letters before the start of many promoters. Imagine a student who underlines the important parts of 720 essays. If many of the underlines turn out to be the same word in the same place, you can say that student reads that word. A motif finder (TF-MoDISco) collects a network's underlines and looks for repeated words. A lookup (Tomtom) then compares each repeated word with a library of 1,019 known words. TBP is the protein that reads the TATA box, so a pattern that matches TBP, sits about 30 letters before the start and comes mostly from TATA promoters is the TATA box.</p>
+</div>
+
+<h3>The plan, written before the run</h3>
+<p>The first attempt (Phase 2, a tiny network trained against Recipe C) did not find the TBP, and its control network looked just as good, so the main test in U4 used agreement of importance maps instead. This reruns the motif route on a network of the kind U4 used. The plan, the pass rule and the predictions were written into <code>notebooks/motif_second_look_tata_check.ipynb</code> before any score was computed.</p>
+<ul>
+<li><b>Two networks:</b> D seed 201 (the first D seed, picked without comparing seeds) and the control trained on shuffled labels (seed 401).</li>
+<li><b>720 promoters:</b> all 320 TATA-class promoters among the 1,792 test promoters and 400 non-TATA ones. The first attempt had 1,004, with 60% TATA-class; this one has 44%. This was noticed before the run and noted in the notebook.</li>
+<li><b>Settings:</b> exactly those of the first attempt. Nothing was tuned.</li>
+<li><b>Pass rule:</b> one pattern of the real network matches TBP in its top 3 with q at most 0.1, has its median position between -40 and -20 letters from the start, and has at least half of its examples from TATA promoters. And no pattern of the control does.</li>
+<li><b>If it failed:</b> write "the motif route did not work on these networks" and stop, with no variants.</li>
+</ul>
+
+<h3>The result</h3>
+<div class="scroll"><table>
+<thead><tr><th>Network</th><th class="num">Patterns found</th><th class="num">Patterns with a top match at q 0.05 or better</th><th class="num">Mean size of the scores</th><th>Recovers the TBP?</th></tr></thead>
+<tbody>
+<tr><td>D seed 201 (real)</td><td class="num">4</td><td class="num">75%</td><td class="num">0.0686</td><td><b>Yes</b></td></tr>
+<tr><td>Control (shuffled labels)</td><td class="num">26</td><td class="num">85%</td><td class="num">0.0080</td><td><b>No</b></td></tr>
+</tbody></table></div>
+<p><b>The pass rule is met.</b> One of the real network's four patterns is the TATA box. It has 136 examples. Its best match is TBP, ranked first of 1,019, at q = 0.031. Its median position is 27.5 letters before the start. 94% of its examples come from TATA-class promoters. The other three patterns match ZNF784 (461 examples), KLF8 (47) and GABPA (27), and none is close to TBP. The control's 26 patterns match mostly CTCF-like profiles. Its best TBP rank was 124 of 1,019, at q = 1.</p>
+
+<p><b>Against my predictions, written first.</b> Hits: the fast scoring path matched the one-letter-at-a-time check (largest difference 9e-07), the control did not recover the TBP, at least half of the control's patterns had a top match at q 0.05 or better, and the control's scores were at most half the size of the real network's (about one ninth). The real network passed, which I had put at about 35%. <b>Misses:</b> the real network gave 4 patterns where I said 5 to 20, the control gave 26 where I said 0 to 20, and the scoring took 7 minutes (real) and 12 minutes (control), not 9 each.</p>
+
+<h3>What this says, and what it does not</h3>
+<ul>
+<li><b>It says:</b> this one network leans on the TATA box in the right place, and the motif route recovers it, while the control does not show it.</li>
+<li><b>It does not say why it worked now.</b> This attempt differs from the first in network design, in the fakes it was trained against and in the promoter set. I have not tested which of these matters.</li>
+<li><b>One network, one seed.</b> A single pass does not show that other D networks do the same. The addendum below adds one C and one E network, again one seed each.</li>
+<li><b>The match quality alone still cannot tell real from useless.</b> The control's patterns match known words as well as the real network's (85% against 75% at q 0.05 or better), mostly CTCF-like profiles. What separated them was the position and the TATA-promoter share, which the rule demands.</li>
+<li><b>It does not say that the three recipes share motifs.</b> That is the motif part of the main question, and it needs all 30 networks. It was planned and run on 4 and 5 December (second addendum below).</li>
+</ul>
+
+<div class="box check">
+<p class="label">Checkpoint</p>
+<p>You should be able to say: with the pass rule fixed first, the motif route found the TATA box in one D network and not in the control. This is a small check of the tool on one network, and it does not yet say anything about the three recipes (the addendum below adds C and E). The notebook is executed and its outputs are saved. The choices are in the register (Part 12). The written entry in the project's decisions log has not been made yet.</p>
+</div>
+
+<h3>Addendum, later on 3 December: the same check on one C and one E network</h3>
+<p>U6 above ran on Recipe D only. Nicholas asked for the same thing on C and E. The plan, the pass rule and the predictions were written into <code>notebooks/motif_second_look_c_and_e.ipynb</code> before any score was computed. It uses C seed 101 and E seed 501 (the first seed of each recipe, picked without comparing seeds), the same 720 promoters, the same settings and the same pass rule, judged for each network separately.</p>
+<p><b>A weakness, stated before the run:</b> the control was not rerun. The saved control from above was used, and it was trained on Recipe D with shuffled labels. No shuffled-label network exists for C or E, so for these two networks the control checks the tool and not the recipe.</p>
+
+<div class="scroll"><table>
+<thead><tr><th>Network</th><th class="num">Patterns found</th><th class="num">Patterns with a top match at q 0.05 or better</th><th class="num">Mean size of the scores</th><th>Recovers the TBP?</th></tr></thead>
+<tbody>
+<tr><td>D seed 201 (above)</td><td class="num">4</td><td class="num">75%</td><td class="num">0.0686</td><td><b>Yes</b></td></tr>
+<tr><td>C seed 101</td><td class="num">8</td><td class="num">63%</td><td class="num">0.1183</td><td><b>Yes</b></td></tr>
+<tr><td>E seed 501</td><td class="num">17</td><td class="num">94%</td><td class="num">0.1072</td><td><b>No</b></td></tr>
+<tr><td>Control (shuffled labels, D)</td><td class="num">26</td><td class="num">85%</td><td class="num">0.0080</td><td><b>No</b></td></tr>
+</tbody></table></div>
+<ul>
+<li><b>C passes.</b> One of its eight patterns is the TATA box. It has 268 examples, its best match is TBP ranked first of 1,019 at q = 0.008, its median position is 27.5 letters before the start (the same as D's), and 78% of its examples come from TATA-class promoters. A second pattern (31 examples, median 20.5 letters before the start, 77% TATA-class) had TBP only fourth at q = 0.40 and does not count.</li>
+<li><b>E does not pass.</b> None of its 17 patterns matches TBP in the top 3 near the start. The closest were five patterns of the kind that lower the promoter call, which had TBP at rank 13 or 14 with q between 0.13 and 0.30, at positions 12 to 48 letters after the start, not before it. They fail the rank, q and position conditions.</li>
+</ul>
+
+<p><b>Against my predictions, written first.</b> Hits: the fast scoring path matched the one-letter-at-a-time check for both networks (largest difference 1.8e-06), C passed (I said about 40%), E did not (I said about 30% for a pass), C gave 8 patterns, and the scoring took about 7.6 minutes per network (I said about 7). <b>Miss:</b> E gave 17 patterns where I said 3 to 15.</p>
+
+<h3>What the addendum says, and what it does not</h3>
+<ul>
+<li><b>It says:</b> a C network and a D network each show the TATA box at the same place (27.5 letters before the start) under the same rule, and the one E network tested does not show it under this route.</li>
+<li><b>It does not say that E networks ignore the TATA box.</b> The E result is one seed and the route may simply not find it. A fail means "this route did not recover the TBP in this network". No variants were tried, as the plan said.</li>
+<li><b>I suspect, and have not tested,</b> that E's network leans on a cue specific to the generated fakes (U2, U4), which would leave little room for the TATA box. The addendum gives no evidence for or against this.</li>
+<li><b>Still one seed per recipe.</b> Other seeds could behave differently, and the 10 seeds per recipe are the design of the study. The second addendum below ran all 10.</li>
+<li><b>It does not say that the recipes share motifs.</b> C and D each produced a TBP-like pattern, but comparing the motifs of all 30 networks, and what counts as "shared", is the motif part of the main question. It was planned and run on 4 and 5 December (second addendum below).</li>
+</ul>
+
+<div class="box check">
+<p class="label">Checkpoint</p>
+<p>You should be able to say: with the pass rule fixed first, the motif route found the TATA box in one network of Recipe D and one of Recipe C, and not in one network of Recipe E nor in the control. This is one network per recipe, so it is a check of the tool and a first look, not yet a comparison of the recipes. The two notebooks are executed and their outputs are saved. The choices are in the register (Part 12). The written entry in the project's decisions log has not been made yet.</p>
+</div>
+
+<h3>Second addendum, 4 and 5 December: all 30 networks, controls for every recipe, and the family comparison</h3>
+
+<div class="box example">
+<p class="label">Tiny example</p>
+<p>The first look marked one student per class. This one marks every student: 10 per class, and 10 more per class who were given a scrambled answer key (the controls). If 8 of 10 real students underline the TATA word and none of the 10 scrambled students do, the method is not simply finding the word by luck. Then the three classes are compared: does a class's shopping list of word families overlap with its own class more than with the other classes?</p>
+</div>
+
+<p>Nicholas asked for this in a fixed order: proper shuffled-label controls for each recipe (the one control so far was a D network, reused for C and E only because it existed), then the other 27 real networks, then the 30-network comparison. Each step has its own notebook, with the plan and the predictions written before anything was run. The pass rule of U6 (the TBP in the top 3 at q at most 0.1, a median position between -40 and -20 letters from the start, at least half of the examples from TATA promoters) and all settings are unchanged.</p>
+
+<h3>Step 1: 30 shuffled-label controls, 10 per recipe</h3>
+<p>Notebook <code>notebooks/motif_controls_per_recipe.ipynb</code>. Each control is a network trained exactly like the real ones but with the training answers shuffled (D seeds 401 to 410, C 411 to 420, E 421 to 430; 401 already existed). All 30 went through the same motif route on the same 720 promoters.</p>
+<div class="scroll"><table>
+<thead><tr><th>Recipe</th><th class="num">Controls</th><th class="num">Recovering the TBP</th><th class="num">95% upper limit on how often the route is fooled</th></tr></thead>
+<tbody>
+<tr><td>D</td><td class="num">10</td><td class="num">0</td><td class="num">26%</td></tr>
+<tr><td>C</td><td class="num">10</td><td class="num">0</td><td class="num">26%</td></tr>
+<tr><td>E</td><td class="num">10</td><td class="num">0</td><td class="num">26%</td></tr>
+<tr><td><b>All 30</b></td><td class="num">30</td><td class="num"><b>0</b></td><td class="num"><b>9.5%</b></td></tr>
+</tbody></table></div>
+<ul>
+<li>All 30 trained as expected: test AUROC between 0.478 and 0.541 (a network that learned nothing scores about 0.5). The safeguard (stop outside 0.40 to 0.60) never fired.</li>
+<li>Each control gave 23 to 33 patterns, and the largest mean size of scores in any control was 0.0200 (the real networks: 0.05 to 0.14).</li>
+<li><b>Against my predictions, written first.</b> Hits: 0 to 2 controls recover the TBP, AUROC between 0.45 and 0.55, mean score at most 0.02 (the largest sat right at the limit). <b>Miss:</b> patterns per control. I said 5 to 30 and five controls had more than 30.</li>
+<li><b>It says:</b> in 30 networks that learned nothing, this route never produced a TATA-box pattern, so the passes of C and D are not that kind of false alarm. <b>It does not say</b> that the passes are real: an upper limit of 9.5% is not zero.</li>
+</ul>
+
+<h3>Step 2: the other 27 real networks</h3>
+<p>Notebook <code>notebooks/motif_real_networks_step2.ipynb</code>. C seeds 102 to 110, D seeds 202 to 210 and E seeds 502 to 510, plus the three already done. No network was dropped or rerun. The count per recipe sits next to the control count, each with an exact 95% interval. The plan had no pass or fail and no further test.</p>
+<div class="scroll"><table>
+<thead><tr><th>Recipe</th><th class="num">Real networks recovering the TBP</th><th>95% interval</th><th class="num">Controls recovering the TBP</th><th>95% interval</th></tr></thead>
+<tbody>
+<tr><td>C</td><td class="num"><b>8 of 10</b></td><td>0.44 to 0.97</td><td class="num">0 of 10</td><td>0.00 to 0.31</td></tr>
+<tr><td>D</td><td class="num"><b>7 of 10</b></td><td>0.35 to 0.93</td><td class="num">0 of 10</td><td>0.00 to 0.31</td></tr>
+<tr><td>E</td><td class="num"><b>0 of 10</b></td><td>0.00 to 0.31</td><td class="num">0 of 10</td><td>0.00 to 0.31</td></tr>
+</tbody></table></div>
+<ul>
+<li>In every network that passes, the matching pattern sits at a median of 27.5 letters before the start. The three D networks that did not pass are seeds 202, 207 and 209. I have not looked into why.</li>
+<li>Patterns per network: C 7 to 11, D 3 to 6, E 16 to 21. Mean size of scores 0.048 to 0.137, always above the controls' 0.0200. Only 1 network of 30 has two patterns that each meet the rule.</li>
+<li><b>Against my predictions, written first.</b> Hits: C 8 (I said 6 to 10, most likely 8), D 7 (4 to 10, most likely 7), E 0 (0 to 4), at most one network with two matching patterns, the fast scoring path matching the one-letter-at-a-time check (largest difference 1.2e-06). <b>Misses:</b> three D networks have a mean score of 0.048, just under my floor of 0.05. And E gave the same count as its controls, which I had listed as something that would surprise me. The run time was not checked.</li>
+<li><b>It says:</b> most C and D networks show the TATA box at the same place, and none of the 30 scrambled networks does.</li>
+<li><b>It does not say that E networks ignore the TATA box.</b> E's score sizes (about 0.11, like C) are far above the controls', so E networks do respond to the sequence. For E, this route simply cannot tell the real networks from the scrambled ones. My earlier guess, that E leans on a cue specific to the generated fakes, is still untested.</li>
+</ul>
+
+<h3>Step 3: do the recipes teach their networks the same motif families?</h3>
+<p>Notebook <code>notebooks/motif_compare_30_networks.ipynb</code>, planned while step 2 was running and before any family set was built. The proposal's main measure is the agreement of motif-family sets. Example: {GC-box, TBP, NFY} and {GC-box, TBP, ETS} share 2 of 4 families, so they agree at 0.5. The gap G and the test are those of the recipe-to-recipe test (U4), with this agreement in place of the position-ranking one. C against D is the main comparison. C with E and D with E are exploratory.</p>
+<ul>
+<li><b>A network's set:</b> the families of the best Tomtom match of each of its patterns, when that match has q at most 0.05. Families come from JASPAR's own family labels for the 1,019 matrices (table built on 4 December, Nicholas chose this over waiting for Jovanney's mapping, which would replace it).</li>
+<li><b>Check A, reported next to it:</b> a family that 3 or more of the 30 controls also produce is removed from every set. In step 1, most patterns of the controls matched known words well, so match quality alone cannot tell a learned motif from a lookalike. The "3" was chosen before looking.</li>
+<li><b>"Shared" is defined as:</b> supported by a recipe when in at least 6 of its 10 networks, shared when supported by both, specific to one recipe when supported there and in at most 2 of 10 of the other. The numbers 3, 6 and 2 were chosen without data.</li>
+</ul>
+<div class="scroll"><table>
+<thead><tr><th>Sets</th><th>Comparison</th><th class="num">Within first</th><th class="num">Within second</th><th class="num">Between</th><th class="num">Gap G (95% interval)</th><th class="num">p</th><th>Outcome</th></tr></thead>
+<tbody>
+<tr><td>As planned</td><td>C with D (main)</td><td class="num">0.464</td><td class="num">0.370</td><td class="num">0.159</td><td class="num">+0.258 (+0.114 to +0.416)</td><td class="num">4e-05</td><td><b>Different</b></td></tr>
+<tr><td>As planned</td><td>C with E</td><td class="num">0.464</td><td class="num">0.900</td><td class="num">0.543</td><td class="num">+0.139 (-0.005 to +0.323)</td><td class="num">0.003</td><td>Inconclusive</td></tr>
+<tr><td>As planned</td><td>D with E</td><td class="num">0.370</td><td class="num">0.900</td><td class="num">0.033</td><td class="num">+0.603 (+0.455 to +0.745)</td><td class="num">1e-05</td><td><b>Different</b></td></tr>
+<tr><td>Check A</td><td>C with D (main)</td><td class="num">0.207</td><td class="num">0.394</td><td class="num">0.206</td><td class="num">+0.095 (-0.061 to +0.280)</td><td class="num">0.039</td><td><b>Inconclusive</b></td></tr>
+<tr><td>Check A</td><td>C with E</td><td class="num">0.207</td><td class="num">0.800</td><td class="num">0.278</td><td class="num">+0.225 (-0.022 to +0.538)</td><td class="num">0.003</td><td>Inconclusive</td></tr>
+<tr><td>Check A</td><td>D with E</td><td class="num">0.394</td><td class="num">0.800</td><td class="num">0.090</td><td class="num">+0.507 (+0.193 to +0.771)</td><td class="num">1e-04</td><td><b>Different</b></td></tr>
+</tbody></table></div>
+<p>The margin of the equivalence rule came out at its ceiling of 0.10 in all six, because the within-recipe values vary a lot (SD 0.26 to 0.46). The outcomes are the same at 0.03 and at 0.10.</p>
+
+<div class="box warn">
+<p class="label">Why the main result is not robust</p>
+<ul>
+<li><b>The sets are tiny.</b> A network has 1 to 4 families (median 2.5 in C, 2 in D, 1 in E). One family, "More than 3 adjacent zinc fingers", is in all 10 C networks and all 10 E networks, and also in <b>30 of 30 controls</b>. The other two families removed by Check A are Tal-related (4 of 30 controls) and C4-GATA-related (3 of 30).</li>
+<li><b>After Check A, 36 of the 60 sets are empty</b> (1 of 60 before). Two empty sets count as agreeing at 1.0, as the plan kept on purpose, so E's within-recipe agreement of 0.80 and the controls' own agreement are inflated by empty sets.</li>
+<li><b>C's sets look like its controls.</b> Real networks of C agree with each other at 0.46 and with C controls at 0.53. D: 0.37 against 0.04. E: 0.90 against 0.68. (After Check A: C 0.21 against 0.30, D 0.39 against 0.09, E 0.80 against 0.54.)</li>
+<li><b>D is the one clear difference from the controls.</b> 8 of 10 D networks report "Three-zinc finger Kruppel-related" (the GC-box type), which is in 1 of 10 C networks, 0 of 10 E networks and does not reach the controls' cut-off. It is the only family supported by D. I did not test it further.</li>
+<li><b>Shared families:</b> as planned, C and E share the zinc-finger family (10 and 10) and nothing else is shared between any two recipes. After Check A, nothing is shared. The TATA-box family (TBP-related factors) is in 5 of 10 C networks, 5 of 10 D and 0 of 10 E. That is fewer than in step 2 (8 and 7) because step 3 looks only at the best match at q 0.05 or better, where step 2 looked at the top 3 at q 0.1.</li>
+</ul>
+</div>
+
+<p><b>Against my predictions, written first.</b> Hits: Check A turned C with D to inconclusive, D with E is different under both versions, the TATA family is absent from E, and Check A emptied more than half of the typical C and E set, which I had called a surprise. <b>Misses:</b> set size 1 to 4 (I said 3 to 12), G for C with D of 0.26 (I said -0.05 to +0.15), C with E inconclusive (I said different, about 55%), C not above its controls (I said all three recipes would be, about 80%), the TATA family at 5 of 10 in C and D (I said 6 or more), and 0 families shared by C and D (I said 2 to 6).</p>
+
+<h3>What the second addendum says, and what it does not</h3>
+<ul>
+<li><b>It says:</b> the TATA box is found in 8 of 10 C and 7 of 10 D networks, in no E network, and in none of 30 scrambled networks. The family comparison gives "different" for C with D when the sets are used as planned and "inconclusive" once the families that controls also produce are removed.</li>
+<li><b>It does not say that the recipe changes (or does not change) the motifs a network learns.</b> The family measure is coarse, its main outcome depends on one filter, and I changed nothing after seeing the results, as the plan required. A better definition would be a new, labelled analysis with its own plan, and could not be called pre-specified.</li>
+<li><b>It does not say why E differs.</b> That is not tested.</li>
+<li><b>In my view</b> the step 2 count is the clearer motif result, and step 3 as planned is too weak to settle the main question on its own.</li>
+</ul>
+
+<div class="box check">
+<p class="label">Checkpoint</p>
+<p>You should be able to say: with the rules fixed first, the motif route found the TATA box in 8 of 10 C and 7 of 10 D networks, in 0 of 10 E networks, and in 0 of 30 scrambled networks. The comparison of motif families between recipes is inconclusive on its main comparison, because it flips with a noise filter. The notebooks are executed and their outputs are saved. The choices are in the register (Part 12) and the decisions log (A85 and A86).</p>
+</div>
+
+<h3>Third addendum, 9 December: position controls and importance maps for the strict-subset networks</h3>
+
+<div class="box example">
+<p class="label">Tiny example</p>
+<p>Imagine a teacher who suspects every student copies the answer to question 5. Cover question 5 on the exam paper and see whether the marks collapse (part A). Ask whether the copying pattern between students also shows up on the other questions (part B). Finally, run the whole class again on a paper that never had question 5 (part C). If the marks hardly move, question 5 was not the secret.</p>
+</div>
+
+<p>Nicholas approved both plans on 9 December and said to make my own choices, so every choice below is mine. Both notebooks have the plan and the predictions written before anything was run. Nothing in the main analysis was changed. The "centre" is the 100 letters around the gene start (indices 250 to 349 of the 601-letter window).</p>
+
+<h3>Position controls</h3>
+<p>Notebook <code>notebooks/position_controls_mask_centre.ipynb</code>. Masked letters are coded as "N" (no letter). The network code only knew four letters, so the notebook swaps in a version that also accepts N for the duration of the session and checks that nothing changes for normal letters. No existing file was edited.</p>
+
+<h3>Part A: hide the centre at test time (the 30 saved networks, no training)</h3>
+<div class="scroll"><table>
+<thead><tr><th>Recipe</th><th class="num">Unmasked</th><th class="num">Centre hidden</th><th class="num">Only the centre kept</th><th class="num">Centre replaced by random letters</th></tr></thead>
+<tbody>
+<tr><td>C</td><td class="num">0.957</td><td class="num">0.931</td><td class="num">0.798</td><td class="num">0.905</td></tr>
+<tr><td>D</td><td class="num">0.789</td><td class="num">0.737</td><td class="num">0.686</td><td class="num">0.705</td></tr>
+<tr><td>E</td><td class="num">0.960</td><td class="num">0.936</td><td class="num">0.796</td><td class="num">0.912</td></tr>
+</tbody></table></div>
+<p>Mean test AUROC over the 10 networks of each recipe. Every recipe loses 0.03 to 0.05 without the centre, and none collapses.</p>
+
+<h3>Part B: where the agreement sits (the saved importance maps, no new scoring)</h3>
+<p>The recipe-to-recipe test of U4, repeated using only the 461 positions outside the centre. The numbers with all positions are reproduced first to four decimals (the notebook stops otherwise).</p>
+<div class="scroll"><table>
+<thead><tr><th>Positions</th><th>Comparison</th><th class="num">Gap G</th><th>Outcome at the rule / 0.03 / 0.10</th></tr></thead>
+<tbody>
+<tr><td>Outside the centre</td><td>C with D (main)</td><td class="num">+0.534</td><td>different / different / different</td></tr>
+<tr><td>Outside the centre</td><td>C with E</td><td class="num">+0.803</td><td>different / different / different</td></tr>
+<tr><td>Outside the centre</td><td>D with E</td><td class="num">+0.498</td><td>different / different / different</td></tr>
+<tr><td>Centre only</td><td>C with D</td><td class="num">+0.452</td><td>different / different / different</td></tr>
+<tr><td>Centre only</td><td>C with E</td><td class="num">+0.671</td><td>different / different / different</td></tr>
+<tr><td>Centre only</td><td>D with E</td><td class="num">+0.406</td><td>different / different / different</td></tr>
+</tbody></table></div>
+<p>Within-recipe agreement outside the centre: C 0.849, D 0.570, E 0.847 (with all positions: 0.851, 0.604, 0.843). On the centre alone D agrees with itself the most weakly of the three recipes (0.710).</p>
+
+<h3>Part C: train new networks that never see the centre (30 networks, same seeds)</h3>
+<div class="scroll"><table>
+<thead><tr><th>Recipe</th><th class="num">Test AUROC, mean (range)</th><th class="num">Part A, centre hidden</th><th class="num">Networks at 0.75 or more</th></tr></thead>
+<tbody>
+<tr><td>C</td><td class="num">0.933 (0.931 to 0.935)</td><td class="num">0.931</td><td class="num">10 of 10</td></tr>
+<tr><td>D</td><td class="num">0.739 (0.724 to 0.744)</td><td class="num">0.737</td><td class="num">0 of 10</td></tr>
+<tr><td>E</td><td class="num">0.939 (0.936 to 0.941)</td><td class="num">0.936</td><td class="num">10 of 10</td></tr>
+</tbody></table></div>
+<p>All 30 trained and counted, none dropped. Training without the centre gives the same score as hiding it at test time, to within 0.003. So the drop in part A did not come from the networks meeting an unfamiliar letter. No importance maps were made for these networks.</p>
+
+<p><b>Against my predictions, written first.</b> Hits: C 0.93 (I said 0.85 to 0.95), D 0.74 (0.58 to 0.75), fewer than half of the D networks at 0.75 (0 of 10), part C within 0.05 of part A in all three recipes, only-the-centre-kept in the ranges I gave, all six agreement comparisons "different", D lowest on the centre alone, and neither of my two surprises happened. <b>Misses:</b> D with the centre hidden at test time, 0.737 (I said 0.55 to 0.72); E trained without the centre, 0.939 (I said 0.70 to 0.92); the random-letter variant for D sits 0.032 below the N variant (I said within 0.03); E agrees with itself slightly more outside the centre than with all positions (I said lower for every recipe). Time was about 4 hours for part C, not the 40 to 50 minutes in the plan, which I had taken from the controls (a correction written before the run). D seed 206 took 2,311 seconds against about 300 for the rest, likely a slowdown of the laptop. I kept it.</p>
+
+<h3>Importance maps for the strict-subset networks</h3>
+<p>Notebook <code>notebooks/h1_strict_subset_sensitivity.ipynb</code>. The 10 C and 10 D networks trained on the strictly matched half of D (U1) were explained on the 857 strict test promoters, which are all among the 1,792 main ones, with identical windows. The method is the same as for the main networks. The test is the recipe-to-recipe test of U4. "It holds" was fixed beforehand to mean: the strict outcome is in the same category as the main one.</p>
+<div class="scroll"><table>
+<thead><tr><th>Maps</th><th class="num">Within C</th><th class="num">Within D</th><th class="num">Between</th><th class="num">Gap G (95% interval)</th><th>Outcome at the rule / 0.03 / 0.10</th></tr></thead>
+<tbody>
+<tr><td>Strict networks, 857 promoters</td><td class="num">0.862</td><td class="num">0.601</td><td class="num">0.240</td><td class="num">+0.492 (+0.486 to +0.499)</td><td><b>different</b> / different / different</td></tr>
+<tr><td>Main networks, same 857 promoters</td><td class="num">0.851</td><td class="num">0.601</td><td class="num">0.211</td><td class="num">+0.516 (+0.508 to +0.524)</td><td>different / different / different</td></tr>
+<tr><td>Main networks, all 1,792</td><td class="num">0.851</td><td class="num">0.604</td><td class="num">0.210</td><td class="num">+0.517 (+0.510 to +0.525)</td><td>different / different / different</td></tr>
+</tbody></table></div>
+<p>The p-value is 1.08e-05, the smallest this test can give, in all three rows. The recipe-to-recipe result holds for the strict build.</p>
+<p><b>Against my predictions, written first.</b> Hits: the 857 are a subset of the 1,792; the fast path matches the check; between-recipe agreement 0.24 (I said 0.10 to 0.30); outcome "different" (I gave it 85%); the main networks on the 857 agree with the 1,792 values to within 0.02. <b>Misses:</b> within C for the strict networks is 0.862, above my 0.65 to 0.85, and not lower than the main value; within D is 0.6008, 0.0008 over my ceiling of 0.60; the run took about 2.2 hours by the sum of the printed chunk times, under my 2.5 to 3.5.</p>
+
+<h3>What the third addendum says, and what it does not</h3>
+<ul>
+<li><b>It says:</b> the difference between recipes in U4 is not tied to the 100 letters around the gene start, and it is not an artefact of using the larger build of D. Hiding the centre costs each recipe a few points of AUROC, and the agreement result stays "different" on both sides of it.</li>
+<li><b>It does not say</b> the networks found promoter structure. The agreement could still come from letter composition or recipe-specific cues spread along the whole window. This analysis only rules out one location.</li>
+<li><b>Limits.</b> Part B uses maps made with the centre present. The strict check has only C and D, with 857 promoters. D's AUROC is still near 0.74 with or without the centre, below the 0.75 bar, as before.</li>
+</ul>
+
+<div class="box check">
+<p class="label">Checkpoint</p>
+<p>You should be able to say: hiding the central 100 letters costs each recipe about 0.03 to 0.05 AUROC and does not change the recipe-to-recipe result, and the strict build of D gives the same answer as the main build. Both notebooks are executed and their outputs are saved. The decisions log has them as A87 and A88.</p>
+</div>
 
 <p class="meta" style="margin-top:40px">Sources: the project's decision logs, deviations log, open-decisions log, the research proposal and the executed notebooks. Provisional numbers are marked. Nothing in this document has been checked by the supervisors.</p>
 
