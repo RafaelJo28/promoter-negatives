@@ -13,9 +13,16 @@ def rand_seq(rng, n, alphabet="ACGT"):
 
 def test_block_bounds_601():
     b = block_bounds(601, 100)
-    assert len(b) == 6
-    assert b[0] == (0, 100) and b[-2] == (400, 500) and b[-1] == (500, 601)
+    assert b == [(0, 100), (100, 200), (200, 300), (300, 401), (401, 501), (501, 601)]
     assert all(b[i][1] == b[i + 1][0] for i in range(len(b) - 1))
+
+def test_block_bounds_pair_up_into_zones():
+    """Each matching zone must be exactly two blocks, or zone pair counts drift."""
+    from recipes.features import ZONES
+
+    edges = {a for a, _ in block_bounds(601, 100)} | {601}
+    for a, b in ZONES:
+        assert a in edges and b in edges
 
 def test_shuffle_preserves_pairs_and_endpoints():
     rng = random.Random(1)

@@ -16,3 +16,4 @@ logs/
 *.fa.gz
 *.pt
 *.pth
+.handoff/
