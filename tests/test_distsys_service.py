@@ -117,3 +117,24 @@ def test_the_load_balancer_health_page_reports_live_replicas_as_ok(model_paths):
     finally:
         stop(replica)
         stop(lb_server)
+
+
+def test_the_client_moves_to_the_second_load_balancer_when_the_first_is_killed(model_paths):
+    from distsys.client import FailoverClient
+
+    replica, replica_url = start_replica("r1", model_paths)
+    first_lb, first_url, _ = start_load_balancer([replica_url])
+    second_lb, second_url, _ = start_load_balancer([replica_url])
+    client = FailoverClient([first_url, second_url])
+    sequence, _ = random_sequence(9)
+    try:
+        status, before, answered_by = client.score(sequence)
+        assert status == 200 and answered_by == first_url
+        stop(first_lb)
+        status, after, answered_by = client.score(sequence)
+        assert status == 200 and answered_by == second_url
+        assert after["recipe_c"] == before["recipe_c"]
+        assert client.score("ACGT")[0] == 400  # a bad request is answered, not retried elsewhere
+    finally:
+        stop(replica)
+        stop(second_lb)

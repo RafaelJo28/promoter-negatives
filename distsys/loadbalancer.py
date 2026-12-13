@@ -113,6 +113,9 @@ class Handler(BaseHTTPRequestHandler):
                         data = response.read()
                     replica.mark_healthy()
                     return response.status, data
+            except urllib.error.HTTPError as error:  # the replica is alive and answered (e.g. 400 for a bad sequence): pass it on
+                replica.mark_healthy()
+                return error.code, error.read()
             except Exception as error:
                 replica.mark_unhealthy()
                 attempts.append((replica.name, str(error)))

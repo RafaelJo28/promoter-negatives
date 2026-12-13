@@ -1,7 +1,8 @@
-"""Model service experiment: latency and throughput with 1 vs 2 replicas, then one replica killed and restarted under traffic.
+"""Model service experiment: latency and throughput with 1 vs 2 replicas, then one replica killed and restarted under traffic,
+then one of two load balancers killed and restarted under traffic.
 
 Every replica and the load balancer run as separate processes started through `python -m distsys.cli`, as in a deployment.
-Clients are threads in this process that send /score requests to the load balancer back to back for a fixed time.
+Clients are threads in this process that send /score requests back to back for a fixed time, through distsys.client.FailoverClient.
 Writes <out>/metrics.json (one entry per phase) and <out>/requests.csv (one row per request).
 
   python -m distsys.service_experiment --out runs/service --arrays data/processed/v2/train_arrays_C.npz \
@@ -23,7 +24,7 @@ from pathlib import Path
 
 import numpy as np
 
-REQUEST_TIMEOUT = 120.0
+from distsys.client import FailoverClient
 
 
 def test_split_sequences(arrays_path, count):
@@ -65,35 +66,22 @@ def wait_until_answering(url, timeout=60.0):
     raise RuntimeError(f"{url} did not answer within {timeout} s")
 
 
-def send_score_request(lb_url, sequence):
-    """One /score request. Returns (status code, answering replica or None). Never raises."""
-    request = urllib.request.Request(lb_url + "/score", data=json.dumps({"sequence": sequence}).encode(),
-                                     method="POST", headers={"Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT) as response:
-            return response.status, json.loads(response.read()).get("replica")
-    except urllib.error.HTTPError as error:
-        return error.code, None
-    except Exception:
-        return 0, None
-
-
-def run_client(lb_url, sequences, client_id, phase_start, stop_at, records):
+def run_client(client, sequences, client_id, phase_start, stop_at, records):
     """Sends requests back to back until stop_at and appends one record per request to `records`."""
     index = client_id
     while time.time() < stop_at:
         started = time.time()
-        status, replica = send_score_request(lb_url, sequences[index % len(sequences)])
-        records.append({"client": client_id, "start": started - phase_start, "latency": time.time() - started,
-                        "status": status, "replica": replica})
+        status, answer, lb_url = client.score(sequences[index % len(sequences)])
+        records.append({"client": client_id, "start": started - phase_start, "latency": time.time() - started, "status": status,
+                        "replica": answer.get("replica") if answer else None, "load_balancer": lb_url})
         index += 1
 
 
-def run_traffic(lb_url, sequences, clients, seconds, phase_start, events=()):
-    """Runs `clients` client threads for `seconds`. events: (seconds after start, function) called on the way."""
+def run_traffic(client, sequences, clients, seconds, phase_start, events=()):
+    """Runs `clients` client threads, sharing one FailoverClient, for `seconds`. events: (seconds after start, function) called on the way."""
     records = []
     stop_at = phase_start + seconds
-    threads = [threading.Thread(target=run_client, args=(lb_url, sequences, c, phase_start, stop_at, records)) for c in range(clients)]
+    threads = [threading.Thread(target=run_client, args=(client, sequences, c, phase_start, stop_at, records)) for c in range(clients)]
     for thread in threads:
         thread.start()
     for at, action in events:
@@ -121,18 +109,20 @@ def summarize_requests(records, seconds):
 
 
 class Deployment:
-    """Replica processes and a load balancer in front of them, all on free local ports."""
+    """Replica processes and load balancers, each load balancer in front of every replica, all on free local ports."""
 
-    def __init__(self, n_replicas, model_c, model_d, threads):
+    def __init__(self, n_replicas, model_c, model_d, threads, n_load_balancers=1):
         self.model_c, self.model_d, self.threads = model_c, model_d, threads
         self.ports = [free_port() for _ in range(n_replicas)]
         self.replicas = [start_replica(f"r{i + 1}", port, model_c, model_d, threads) for i, port in enumerate(self.ports)]
         for port in self.ports:
             wait_until_answering(f"http://127.0.0.1:{port}")
-        lb_port = free_port()
-        self.lb_url = f"http://127.0.0.1:{lb_port}"
-        self.load_balancer = start_load_balancer(lb_port, [f"http://127.0.0.1:{port}" for port in self.ports])
-        wait_until_answering(self.lb_url)
+        self.replica_urls = [f"http://127.0.0.1:{port}" for port in self.ports]
+        self.lb_ports = [free_port() for _ in range(n_load_balancers)]
+        self.lb_urls = [f"http://127.0.0.1:{port}" for port in self.lb_ports]
+        self.load_balancers = [start_load_balancer(port, self.replica_urls) for port in self.lb_ports]
+        for url in self.lb_urls:
+            wait_until_answering(url)
 
     def kill_replica(self, index):
         """SIGKILL: no clean shutdown, as in a crash."""
@@ -142,8 +132,15 @@ class Deployment:
     def restart_replica(self, index):
         self.replicas[index] = start_replica(f"r{index + 1}", self.ports[index], self.model_c, self.model_d, self.threads)
 
+    def kill_load_balancer(self, index):
+        self.load_balancers[index].kill()
+        self.load_balancers[index].wait()
+
+    def restart_load_balancer(self, index):
+        self.load_balancers[index] = start_load_balancer(self.lb_ports[index], self.replica_urls)
+
     def stop(self):
-        for process in self.replicas + [self.load_balancer]:
+        for process in self.replicas + self.load_balancers:
             process.kill()
             process.wait()
 
@@ -151,8 +148,9 @@ class Deployment:
 def run_scaling_phase(args, sequences, n_replicas, clients):
     deployment = Deployment(n_replicas, args.model_c, args.model_d, args.threads)
     try:
-        send_score_request(deployment.lb_url, sequences[0])  # warm-up, not measured
-        records = run_traffic(deployment.lb_url, sequences, clients, args.seconds, time.time())
+        client = FailoverClient(deployment.lb_urls)
+        client.score(sequences[0])  # warm-up, not measured
+        records = run_traffic(client, sequences, clients, args.seconds, time.time())
     finally:
         deployment.stop()
     return f"replicas{n_replicas}_clients{clients}", records, summarize_requests(records, args.seconds)
@@ -163,22 +161,42 @@ def run_kill_phase(args, sequences):
     deployment = Deployment(2, args.model_c, args.model_d, args.threads)
     events = [(args.kill_at, lambda: deployment.kill_replica(0)), (args.restart_at, lambda: deployment.restart_replica(0))]
     try:
-        send_score_request(deployment.lb_url, sequences[0])
-        records = run_traffic(deployment.lb_url, sequences, args.kill_clients, args.kill_seconds, time.time(), events)
+        client = FailoverClient(deployment.lb_urls)
+        client.score(sequences[0])
+        records = run_traffic(client, sequences, args.kill_clients, args.kill_seconds, time.time(), events)
     finally:
         deployment.stop()
     summary = summarize_requests(records, args.kill_seconds)
     summary["kill_at"], summary["restart_at"] = args.kill_at, args.restart_at
-    summary["served_by_replica_per_10s"] = served_per_window(records, 10.0)
+    summary["served_by_replica_per_10s"] = served_per_window(records, 10.0, "replica")
     return "kill_and_restart", records, summary
 
 
-def served_per_window(records, window):
-    """{window start: {replica: ok requests started in that window}}, to show the switch-over and the rejoin."""
+def run_load_balancer_kill_phase(args, sequences):
+    """2 replicas behind 2 load balancers; load balancer 1, the one clients use first, killed at kill_at and restarted at restart_at."""
+    deployment = Deployment(2, args.model_c, args.model_d, args.threads, n_load_balancers=2)
+    events = [(args.kill_at, lambda: deployment.kill_load_balancer(0)), (args.restart_at, lambda: deployment.restart_load_balancer(0))]
+    try:
+        client = FailoverClient(deployment.lb_urls)
+        client.score(sequences[0])
+        records = run_traffic(client, sequences, args.kill_clients, args.kill_seconds, time.time(), events)
+    finally:
+        deployment.stop()
+    lb_names = {url: f"lb{i + 1}" for i, url in enumerate(deployment.lb_urls)}
+    for record in records:
+        record["load_balancer"] = lb_names.get(record["load_balancer"])
+    summary = summarize_requests(records, args.kill_seconds)
+    summary["kill_at"], summary["restart_at"] = args.kill_at, args.restart_at
+    summary["served_by_load_balancer_per_10s"] = served_per_window(records, 10.0, "load_balancer")
+    return "kill_load_balancer", records, summary
+
+
+def served_per_window(records, window, field):
+    """{window start: {replica or load balancer (field): ok requests started in that window}}, to show the switch-over and the rejoin."""
     table = {}
     for r in records:
         key = str(int(r["start"] // window * window))
-        name = r["replica"] if r["status"] == 200 else "error"
+        name = r[field] if r["status"] == 200 else "error"
         table.setdefault(key, {}).setdefault(name, 0)
         table[key][name] += 1
     return dict(sorted(table.items(), key=lambda item: float(item[0])))
@@ -188,7 +206,7 @@ def write_outputs(out, phases):
     out.mkdir(parents=True, exist_ok=True)
     (out / "metrics.json").write_text(json.dumps({label: summary for label, _, summary in phases}, indent=2))
     with (out / "requests.csv").open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=["phase", "client", "start", "latency", "status", "replica"])
+        writer = csv.DictWriter(handle, fieldnames=["phase", "client", "start", "latency", "status", "replica", "load_balancer"])
         writer.writeheader()
         for label, records, _ in phases:
             for record in records:
@@ -217,8 +235,9 @@ def main(argv=None):
         for clients in args.clients:
             phases.append(run_scaling_phase(args, sequences, n_replicas, clients))
             print(phases[-1][0], json.dumps(phases[-1][2]), flush=True)
-    phases.append(run_kill_phase(args, sequences))
-    print(phases[-1][0], json.dumps(phases[-1][2]), flush=True)
+    for run_phase in (run_kill_phase, run_load_balancer_kill_phase):
+        phases.append(run_phase(args, sequences))
+        print(phases[-1][0], json.dumps(phases[-1][2]), flush=True)
     write_outputs(Path(args.out), phases)
 
 

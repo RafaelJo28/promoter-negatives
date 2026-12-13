@@ -112,14 +112,18 @@ class Handler(BaseHTTPRequestHandler):
                 return
             try:
                 result = self.service.score(sequence)
-                body = json.dumps(result).encode()
+            except ValueError as error:  # a sequence of the wrong length or with letters other than A, C, G, T
+                self._json_error(400, str(error))
+                return
+            body = json.dumps(result).encode()
+            try:
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
-            except Exception as error:
-                self._json_error(400, str(error))
+            except (BrokenPipeError, ConnectionResetError):
+                pass  # the caller is gone (e.g. its load balancer was killed); the client has resent the request elsewhere
         else:
             self.send_error(404)
 
