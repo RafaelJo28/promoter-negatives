@@ -86,7 +86,8 @@ def demo_queue(args):
     folder = Path(tempfile.mkdtemp(prefix="distsys_demo_"))
     db, port = folder / "queue.db", free_port()
     (folder / "arrays").mkdir()
-    make_synthetic_arrays(folder / "arrays" / "train_arrays_C.npz", (150, 50, 50))
+    pairs = args.pairs
+    make_synthetic_arrays(folder / "arrays" / "train_arrays_C.npz", (pairs, pairs // 3, pairs // 3))
     JobQueue(db).enqueue([("C", seed, "null") for seed in range(411, 411 + args.jobs)])
     started = time.time()
     say(started, f"coordinator on port {port}, {args.jobs} training jobs, 3 workers")
@@ -128,6 +129,8 @@ def main(argv=None):
     parser.add_argument("which", choices=["service", "queue"])
     parser.add_argument("--step", type=float, default=15.0, help="seconds between scripted events")
     parser.add_argument("--jobs", type=int, default=6, help="queue demo: number of training jobs")
+    parser.add_argument("--pairs", type=int, default=800,
+                        help="queue demo: training pairs per job; 800 makes a job last long enough for the kills to hit it")
     args = parser.parse_args(argv)
     if args.which == "service":
         demo_service(args)

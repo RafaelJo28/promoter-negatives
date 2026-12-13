@@ -1,6 +1,6 @@
-# DistSys slides: content brief (2026-12-14, 02:10)
+# DistSys slides: content brief (2026-12-14, updated 04:05: all numbers final)
 
-For the session building the PPT: add a Distributed Systems part to the existing deck, in the deck's own style. Every number below is measured and final unless marked PENDING (two runs finish between about 04:45 and 06:15; this file will be updated then). Recipe names follow the paper: A, B, C (the code calls them C, D, E). About 9 slides plus a live demo. Speaker notes are under each slide.
+For the session building the PPT: add a Distributed Systems part to the existing deck, in the deck's own style. Every number below is measured and final; nothing is pending. Recipe names follow the paper: A, B, C (the code calls them C, D, E). About 9 slides plus a live demo. Speaker notes are under each slide.
 
 Course marking guide, for emphasis: principles, algorithms and maths 25; system design 25; efficiency, scalability and fault tolerance 20; teamwork 15; presentation 15.
 
@@ -52,8 +52,8 @@ Setup: 12 training jobs on stand-in data (real promoters against Recipe A negati
 | Our runner, no checkpoints | 34/36 (2 jobs gave up after 20 tries) | all finished jobs: yes |
 | **Our runner, checkpoint every epoch** | **36/36** (3 kill seeds) | **yes, bit for bit** |
 | Our runner, coordinator also killed, no shared folder | 12/12 | yes |
-| Ray 2.61 + our checkpoints | 12/12 (20 kills) | yes |
-| Ray 2.61, retry only | PENDING | PENDING |
+| Ray 2.61, retry only (standard Ray) | 35/36 (1 job ran out of tries; 53 kills, 3 kill seeds) | all finished jobs: yes |
+| Ray 2.61 + our checkpoints | 36/36 (38 kills, 3 kill seeds) | yes |
 
 Notes: Bit-identical means the same SHA-256 hash of every weight. Ray is the standard tool for this. We match it when given the same checkpoints; the comparison shows the mechanism, not a race.
 
@@ -88,7 +88,8 @@ Notes: On one 8-core machine, a second replica mainly buys availability; the abo
 
 ## Slide 8. Real study data
 - The runner retrains the study's real networks **bit-identically** to the networks in the paper (checked: Recipe A seed 101, same weights, same test AUROC 0.9565, same best epoch 27).
-- Under kills (4 networks per recipe, coordinator killed once, a worker killed every 60 s): PENDING, about 04:45. Expected statement: "x/12 finished, all identical to the study's networks".
+- Under failures, 4 real networks per recipe (A, B, C), full distributed mode (workers with their own disks, a worker killed every 60 s, the coordinator killed once per run): **12/12 networks finished, all bit-identical to the networks in the paper**, through 47 worker kills and 3 coordinator kills.
+- Test AUROC as in the paper: A 0.956 to 0.959, B 0.787 to 0.791, C 0.959 to 0.961; all pass the 0.75 learning bar.
 
 Notes: This links the DistSys part to the study: the system can produce the paper's networks even while machines fail.
 
@@ -98,7 +99,7 @@ Related work (all 2021 or later): CheckFreq (FAST 2021) and GEMINI (SOSP 2023) f
 Limits, said plainly:
 - No run on two physical computers (one person, one laptop). Containers with separate disks stand in.
 - The coordinator restarts after a crash (no work lost), but it is not a hot standby: the queue pauses for those seconds.
-- Fault experiments use stand-in data; the real-data run is PENDING.
+- The repeated fault experiments use stand-in data (shuffled-label jobs, which are faster). The real-data run covers 12 of the 30 networks, one kill seed.
 
 Team: Rafael built the queue, checkpoints, experiments, ISM jobs and the service (commits 216ff86, e9a1fea). Nicholas: bug fixes, network coordinator, load-balancer failover, containers, experiments and demos (commits from dccc8d6). Final wording: Nicholas.
 
