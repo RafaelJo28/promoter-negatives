@@ -1,10 +1,14 @@
 """Command line of the distributed runner.
 
   python -m distsys.cli enqueue --db runs/queue.db [--which all|real|null] [--recipes C D E] [--limit N]
+  python -m distsys.cli enqueue-ism --db runs/queue.db --model-c C/model.pt --model-d D/model.pt --sequences seqs.json [--chunks 10]
   python -m distsys.cli worker  --db runs/queue.db --results runs/results --arrays data/processed/v2 [--lease 60] [--threads 1]
   python -m distsys.cli status  --db runs/queue.db
+  python -m distsys.cli serve   --name r1 --port 8001 --model-c C/model.pt --model-d D/model.pt
+  python -m distsys.cli lb      --port 8000 --replica http://127.0.0.1:8001 --replica http://127.0.0.1:8002
 """
 import argparse
+import json
 import os
 import sys
 from pathlib import Path
@@ -35,6 +39,12 @@ def main(argv=None):
     enqueue.add_argument("--which", default="all", choices=["all", "real", "null"])
     enqueue.add_argument("--recipes", nargs="+", default=["C", "D", "E"])
     enqueue.add_argument("--limit", type=int, default=None, help="only the first N jobs (for trials)")
+    enqueue_ism = sub.add_parser("enqueue-ism")
+    enqueue_ism.add_argument("--db", required=True)
+    enqueue_ism.add_argument("--sequences", required=True, help="JSON: list of {'index': int, 'sequence': 'ACGT...'}")
+    enqueue_ism.add_argument("--model-c", required=True, help="Recipe C model.pt")
+    enqueue_ism.add_argument("--model-d", required=True, help="Recipe D model.pt")
+    enqueue_ism.add_argument("--chunks", type=int, default=10, help="position chunks per sequence")
     worker = sub.add_parser("worker")
     worker.add_argument("--db", required=True)
     worker.add_argument("--results", required=True)
@@ -47,6 +57,16 @@ def main(argv=None):
     worker.add_argument("--keep-polling", action="store_true", help="do not exit when the queue is empty")
     status = sub.add_parser("status")
     status.add_argument("--db", required=True)
+    serve = sub.add_parser("serve")
+    serve.add_argument("--name", required=True, help="replica name")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, required=True)
+    serve.add_argument("--model-c", required=True, help="Recipe C model.pt")
+    serve.add_argument("--model-d", required=True, help="Recipe D model.pt")
+    lb = sub.add_parser("lb")
+    lb.add_argument("--host", default="127.0.0.1")
+    lb.add_argument("--port", type=int, required=True)
+    lb.add_argument("--replica", action="append", required=True, help="replica base URL, repeatable")
     args = parser.parse_args(argv)
 
     if args.command == "enqueue":
@@ -56,13 +76,40 @@ def main(argv=None):
             jobs = jobs[:args.limit]
         queue = JobQueue(args.db)
         print(f"{queue.enqueue(jobs)} new jobs enqueued ({len(jobs)} requested)")
+    elif args.command == "enqueue-ism":
+        Path(args.db).parent.mkdir(parents=True, exist_ok=True)
+        sequences = json.loads(Path(args.sequences).read_text())
+        queue = JobQueue(args.db)
+        added = 0
+        for entry in sequences:
+            index = entry["index"]
+            sequence = entry["sequence"]
+            crop = sequence[20:20 + 561]
+            n_chunks = (561 + args.chunks - 1) // args.chunks
+            for chunk in range(n_chunks):
+                start = chunk * args.chunks
+                end = min(start + args.chunks, 561)
+                job_id = f"ism_seq{index}_pos{start}-{end}"
+                cursor = queue.connection.execute(
+                    "INSERT OR IGNORE INTO jobs (job_id, recipe, seed, stage, order_index, state) VALUES (?, ?, ?, ?, ?, ?)",
+                    (job_id, "ism", index, f"pos_{start}-{end}", added, "queued"))
+                added += cursor.rowcount
+        print(f"{added} new ISM jobs enqueued ({len(sequences) * n_chunks} requested)")
     elif args.command == "worker":
-        from distsys.worker import default_runner, run_worker
+        from distsys.worker import run_worker
         name = args.name or f"worker-{os.getpid()}"
-        done = run_worker(args.db, Path(args.results), name, default_runner(args.arrays, args.checkpoint_every),
+        done = run_worker(args.db, Path(args.results), name, None, arrays_dir=args.arrays,
+                          checkpoint_every=args.checkpoint_every,
                           lease_seconds=args.lease, stop_when_idle=not args.keep_polling, threads=args.threads,
                           max_attempts=args.max_attempts)
         print(f"{name}: committed {done} jobs")
+    elif args.command == "serve":
+        from distsys.modelservice import serve
+        serve(args.name, args.host, args.port, args.model_c, args.model_d)
+    elif args.command == "lb":
+        from distsys.loadbalancer import Replica, serve as serve_lb
+        replicas = [Replica(f"r{i}", url) for i, url in enumerate(args.replica)]
+        serve_lb(args.host, args.port, replicas)
     else:
         print(status_text(JobQueue(args.db)))
 

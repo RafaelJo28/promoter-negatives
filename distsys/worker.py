@@ -48,7 +48,23 @@ def default_runner(arrays_dir, checkpoint_every=1):
     return run
 
 
-def run_worker(db_path, results_root, worker_id, runner, lease_seconds=60.0, stop_when_idle=True, poll_seconds=2.0, threads=1,
+def ism_runner():
+    """Runner for ISM chunk jobs (recipe == 'ism')."""
+    from distsys.ism import run_ism_job
+
+    def run(job, attempt_dir, checkpoint_path, on_epoch):
+        return run_ism_job(job, attempt_dir, checkpoint_path, None, on_epoch)
+    return run
+
+
+def choose_runner(job, arrays_dir, checkpoint_every):
+    if job["recipe"] == "ism":
+        return ism_runner()
+    return default_runner(arrays_dir, checkpoint_every)
+
+
+def run_worker(db_path, results_root, worker_id, runner, arrays_dir=None, checkpoint_every=1,
+               lease_seconds=60.0, stop_when_idle=True, poll_seconds=2.0, threads=1,
                max_jobs=None, sleep=time.sleep, max_attempts=3):
     """Returns the number of jobs this worker committed. runner(job, attempt_dir, checkpoint_path, on_epoch) -> result dict."""
     torch.set_num_threads(threads)
@@ -76,7 +92,8 @@ def run_worker(db_path, results_root, worker_id, runner, lease_seconds=60.0, sto
                 queue.heartbeat(job_id, attempt, last_epoch=epoch, val_auroc=validation_auroc)
 
             try:
-                result = runner(job, attempt_dir, checkpoint_path, on_epoch)
+                job_runner = choose_runner(job, arrays_dir or "", checkpoint_every)
+                result = job_runner(job, attempt_dir, checkpoint_path, on_epoch)
             except LeaseLost as error:
                 queue.log_event(job_id, attempt, worker_id, "lease_lost", str(error))
                 continue
