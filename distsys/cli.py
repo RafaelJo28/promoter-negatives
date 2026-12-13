@@ -3,6 +3,7 @@
   python -m distsys.cli enqueue --db runs/queue.db [--which all|real|null] [--recipes C D E] [--limit N]
   python -m distsys.cli enqueue-ism --db runs/queue.db --model-c C/model.pt --model-d D/model.pt --sequences seqs.json [--chunks 10]
   python -m distsys.cli worker  --db runs/queue.db --results runs/results --arrays data/processed/v2 [--lease 60] [--threads 1]
+  python -m distsys.cli queue-server --db runs/queue.db --port 8100 [--host 0.0.0.0]   (then: worker --db http://HOST:8100 ...)
   python -m distsys.cli status  --db runs/queue.db
   python -m distsys.cli serve   --name r1 --port 8001 --model-c C/model.pt --model-d D/model.pt
   python -m distsys.cli lb      --port 8000 --replica http://127.0.0.1:8001 --replica http://127.0.0.1:8002
@@ -63,6 +64,11 @@ def main(argv=None):
     serve.add_argument("--port", type=int, required=True)
     serve.add_argument("--model-c", required=True, help="Recipe C model.pt")
     serve.add_argument("--model-d", required=True, help="Recipe D model.pt")
+    queue_server = sub.add_parser("queue-server")
+    queue_server.add_argument("--db", required=True)
+    queue_server.add_argument("--host", default="127.0.0.1", help="0.0.0.0 to accept workers on other machines")
+    queue_server.add_argument("--port", type=int, required=True)
+    queue_server.add_argument("--max-attempts", type=int, default=3)
     lb = sub.add_parser("lb")
     lb.add_argument("--host", default="127.0.0.1")
     lb.add_argument("--port", type=int, required=True)
@@ -94,6 +100,9 @@ def main(argv=None):
     elif args.command == "serve":
         from distsys.modelservice import serve
         serve(args.name, args.host, args.port, args.model_c, args.model_d)
+    elif args.command == "queue-server":
+        from distsys.queueserver import serve as serve_queue
+        serve_queue(args.db, args.host, args.port, args.max_attempts)
     elif args.command == "lb":
         from distsys.loadbalancer import Replica, serve as serve_lb
         replicas = [Replica(f"r{i}", url) for i, url in enumerate(args.replica)]

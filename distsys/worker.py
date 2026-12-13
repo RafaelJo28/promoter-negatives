@@ -10,7 +10,8 @@ from pathlib import Path
 
 import torch
 
-from distsys.jobqueue import BELOW_GATE, FINISHED, JobQueue
+from distsys.jobqueue import BELOW_GATE, FINISHED
+from distsys.queueserver import open_queue
 from distsys.store import attempt_folder, job_folder, read_result
 from distsys.train_job import LeaseLost, run_training_job
 
@@ -29,7 +30,7 @@ class Heartbeat(threading.Thread):
         self.lost = threading.Event()
 
     def run(self):
-        queue = JobQueue(self.db_path)
+        queue = open_queue(self.db_path)
         try:
             while not self.stop_event.wait(self.interval):
                 if not queue.heartbeat(self.job_id, self.attempt):
@@ -76,7 +77,7 @@ def run_worker(db_path, results_root, worker_id, runner, arrays_dir=None, checkp
                max_jobs=None, sleep=time.sleep, max_attempts=3):
     """Returns the number of jobs this worker committed. runner(job, attempt_dir, checkpoint_path, on_epoch) -> result dict."""
     torch.set_num_threads(threads)
-    queue = JobQueue(db_path, max_attempts)
+    queue = open_queue(db_path, max_attempts)
     committed = 0
     try:
         while max_jobs is None or committed < max_jobs:

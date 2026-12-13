@@ -118,6 +118,49 @@ def kill_one(queue, results, workers, rng, now):
     return {"at": now, "worker": name, "job_id": job_id, "wasted_seconds": wasted}
 
 
+def start_coordinator(db, port, max_attempts):
+    return subprocess.Popen([sys.executable, "-m", "distsys.cli", "queue-server", "--db", str(db), "--port", str(port),
+                             "--max-attempts", str(max_attempts)], cwd=ROOT)
+
+
+def free_port():
+    import socket
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+class CoordinatorCrashes:
+    """With --via-coordinator: the queue-server process, SIGKILLed at --kill-coordinator-at seconds (if given) and started
+    again --coordinator-down seconds later. Without it: nothing, and workers open the SQLite file directly."""
+
+    def __init__(self, args, db):
+        self.args, self.db = args, db
+        self.port = free_port() if args.via_coordinator else None
+        self.process = start_coordinator(db, self.port, args.max_attempts) if args.via_coordinator else None
+        self.killed_at, self.restarted_at = None, None
+
+    def worker_location(self):
+        return f"http://127.0.0.1:{self.port}" if self.process else self.db
+
+    def step(self, started, now):
+        """Kills or restarts the coordinator when its time has come."""
+        if self.process is None or self.args.kill_coordinator_at is None:
+            return
+        if self.killed_at is None and now - started >= self.args.kill_coordinator_at:
+            self.process.kill()
+            self.process.wait()
+            self.killed_at = now - started
+        elif self.killed_at is not None and self.restarted_at is None and now - started >= self.killed_at + self.args.coordinator_down:
+            self.process = start_coordinator(self.db, self.port, self.args.max_attempts)
+            self.restarted_at = now - started
+
+    def stop(self):
+        if self.process is not None:
+            self.process.kill()
+            self.process.wait()
+
+
 def run_queue(args, label, workers, kill_every=None, checkpoint_every=1):
     out = Path(args.out)
     arrays = resolve_arrays(args, out)
@@ -129,6 +172,7 @@ def run_queue(args, label, workers, kill_every=None, checkpoint_every=1):
     jobs = resolve_jobs(args)
     queue.enqueue(jobs)
     rng = random.Random(args.seed)
+    coordinator = CoordinatorCrashes(args, db)
     live, kills, started = {}, [], time.time()
     next_kill = started + rng.expovariate(1 / kill_every) if kill_every else None
     spawned = 0
@@ -137,7 +181,7 @@ def run_queue(args, label, workers, kill_every=None, checkpoint_every=1):
         nonlocal spawned
         spawned += 1
         name = f"w{spawned}"
-        live[name] = spawn_worker(db, results, arrays, name, args.lease, checkpoint_every, args.max_attempts)
+        live[name] = spawn_worker(coordinator.worker_location(), results, arrays, name, args.lease, checkpoint_every, args.max_attempts)
 
     for _ in range(workers):
         spawn()
@@ -150,6 +194,7 @@ def run_queue(args, label, workers, kill_every=None, checkpoint_every=1):
             print("timeout, stopping this run")
             break
         now = time.time()
+        coordinator.step(started, now)
         if next_kill and now >= next_kill:
             record = kill_one(queue, results, live, rng, now)
             if record:
@@ -168,7 +213,11 @@ def run_queue(args, label, workers, kill_every=None, checkpoint_every=1):
             proc.wait(timeout=60)
         except subprocess.TimeoutExpired:
             proc.kill()
-    return write_metrics(folder, queue_metrics(queue, results, args, label, workers, kill_every, checkpoint_every, wall, kills))
+    coordinator.stop()
+    metrics = queue_metrics(queue, results, args, label, workers, kill_every, checkpoint_every, wall, kills)
+    metrics.update({"via_coordinator": bool(args.via_coordinator), "coordinator_killed_at": coordinator.killed_at,
+                    "coordinator_restarted_at": coordinator.restarted_at})
+    return write_metrics(folder, metrics)
 
 
 def queue_metrics(queue, results, args, label, workers, kill_every, checkpoint_every, wall, kills):
@@ -346,6 +395,9 @@ def main(argv=None):
     parser.add_argument("--respawn-delay", type=float, default=1.0)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--label", default=None)
+    parser.add_argument("--via-coordinator", action="store_true", help="workers reach the queue over HTTP through a queue-server process")
+    parser.add_argument("--kill-coordinator-at", type=float, default=None, help="seconds into the run to SIGKILL the queue-server")
+    parser.add_argument("--coordinator-down", type=float, default=10.0, help="seconds before the killed queue-server is started again")
     parser.add_argument("--timeout", type=float, default=6 * 3600)
     args = parser.parse_args(argv)
     if args.command != "summarize" and not (args.arrays or args.synthetic):
