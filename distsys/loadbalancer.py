@@ -126,7 +126,7 @@ class Handler(BaseHTTPRequestHandler):
             statuses = {}
             now = time.time()
             for replica in self.lb.replicas:
-                health = fetch_health(replica.base_url + "/health")
+                health = fetch_health(replica.base_url)
                 if health:
                     replica.mark_healthy()
                     statuses[replica.name] = health
@@ -169,7 +169,7 @@ class Handler(BaseHTTPRequestHandler):
 def health_loop(lb, stop_event):
     while not stop_event.wait(HEALTH_INTERVAL):
         for replica in lb.replicas:
-            health = fetch_health(replica.base_url + "/health")
+            health = fetch_health(replica.base_url)
             lb.report(replica, health is not None)
 
 

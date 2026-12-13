@@ -10,6 +10,7 @@ Nothing about the science changes: same model, same sequences, same ISM
 definition as explain/ism_importance.py.  Only the work is sharded.
 """
 import json
+import os
 import time
 from pathlib import Path
 
@@ -24,11 +25,38 @@ ARCHITECTURE = "shallow"
 CHANNELS = 256
 POSITION_BINS = 12
 KERNEL_SIZE = 7
-POSITIONS_PER_CHUNK = 56  # 561 / 10 ~= 56 positions per worker chunk
+ALPHABET = "ACGT"
 
 
-def ism_job_id(sequence_index, chunk_start, chunk_end):
-    return f"ism_seq{sequence_index}_pos{chunk_start}-{chunk_end}"
+def sequence_to_indices(sequence):
+    """601 letters A/C/G/T (any case) to base indices 0-3. Raises ValueError for another length or letter."""
+    if len(sequence) != 601:
+        raise ValueError(f"sequence must be 601 bases, got {len(sequence)}")
+    bad = sorted({base for base in sequence.upper() if base not in ALPHABET})
+    if bad:
+        raise ValueError(f"sequence contains invalid bases: {bad}")
+    return np.array([ALPHABET.index(base) for base in sequence.upper()], dtype=np.int64)
+
+
+def chunk_bounds(n_chunks):
+    """The CROP positions cut into at most n_chunks consecutive [start, end) ranges of equal size (the last may be shorter)."""
+    size = -(-CROP // n_chunks)
+    return [(start, min(start + size, CROP)) for start in range(0, CROP, size)]
+
+
+def ism_jobs(sequences, model_paths, n_chunks):
+    """Queue jobs (recipe 'ism', seed = sequence index, stage '<model>_pos<start>-<end>', payload) for every sequence x model x chunk.
+
+    sequences: list of {"index": int, "sequence": 601 letters}. model_paths: {"C": path, "D": path}.
+    """
+    jobs = []
+    for entry in sequences:
+        sequence_to_indices(entry["sequence"])  # reject a bad sequence at enqueue time, not on a worker
+        for model, model_path in model_paths.items():
+            for start, end in chunk_bounds(n_chunks):
+                payload = {"model": model, "model_path": str(model_path), "sequence": entry["sequence"], "start": start, "end": end}
+                jobs.append(("ism", entry["index"], f"{model}_pos{start}-{end}", payload))
+    return jobs
 
 
 def build_ism_model(model_path):
@@ -80,43 +108,26 @@ def compute_ism_chunk(model, base_indices, chunk_start, chunk_end, batch_size=25
     return {pos: sum(scores) / len(scores) for pos, scores in importance.items()}
 
 
-def run_ism_job(job, attempt_dir, checkpoint_path, arrays_dir, on_epoch=None):
-    """Run one ISM chunk job.
-
-    job: {"recipe": "ism", "seed": sequence_index, "stage": "pos_START_END",
-          "model_path": ..., "sequence": base_indices (601,) or None}
-    Writes result.json + ism.npy to attempt_dir, marker last.
-    """
+def run_ism_job(job, attempt_dir):
+    """Runs one ISM chunk job from its payload. Writes ism.npy, positions.npy and result.json to attempt_dir, the marker last."""
     started = time.time()
     attempt_dir = Path(attempt_dir)
     attempt_dir.mkdir(parents=True, exist_ok=True)
-
-    _, stage = job["stage"].split("_", 1) if "_" in job["stage"] else ("", job["stage"])
-    chunk_start, chunk_end = (int(x) for x in stage.split("-"))
-
-    model_path = job["model_path"]
-    model = build_ism_model(model_path)
-
-    sequence = job.get("sequence")
-    if sequence is None:
-        raise ValueError("ISM job needs a 'sequence' (601 base indices)")
-    base_indices = np.asarray(sequence, dtype=np.int64)
-
-    importance = compute_ism_chunk(model, base_indices, chunk_start, chunk_end)
+    payload = json.loads(job["payload"])
+    model = build_ism_model(payload["model_path"])
+    base_indices = sequence_to_indices(payload["sequence"])
+    importance = compute_ism_chunk(model, base_indices, payload["start"], payload["end"])
 
     positions = sorted(importance)
     values = np.array([importance[p] for p in positions], dtype=np.float32)
     np.save(attempt_dir / "ism.npy", values)
     np.save(attempt_dir / "positions.npy", np.array(positions, dtype=np.int32))
     result = {
-        "recipe": job["recipe"], "seed": job["seed"], "stage": job["stage"],
-        "chunk_start": chunk_start, "chunk_end": chunk_end,
-        "n_positions": len(positions),
-        "model_path": model_path,
-        "seconds": round(time.time() - started, 2),
+        "recipe": job["recipe"], "seed": job["seed"], "stage": job["stage"], "model": payload["model"],
+        "chunk_start": payload["start"], "chunk_end": payload["end"], "n_positions": len(positions),
+        "model_path": payload["model_path"], "seconds": round(time.time() - started, 2),
     }
-    write_atomically(attempt_dir / "result.json",
-                     lambda path: path.write_text(json.dumps(result, indent=2)))
+    write_atomically(attempt_dir / "result.json", lambda path: path.write_text(json.dumps(result, indent=2)))
     write_marker(attempt_dir, ("result.json", "ism.npy", "positions.npy"))
     return result
 
@@ -124,34 +135,24 @@ def run_ism_job(job, attempt_dir, checkpoint_path, arrays_dir, on_epoch=None):
 def write_atomically(path, write):
     temporary = Path(str(path) + ".tmp")
     write(temporary)
-    import os
     os.replace(temporary, path)
 
 
-def merge_ism_chunks(results_root, sequence_index, n_chunks):
-    """Merge per-chunk ISM results into one full profile (position -> importance).
+def merge_ism_chunks(queue, results_root, sequence_index, model):
+    """The full ISM profile (CROP values, by position) of one sequence under one model, from the committed chunk results.
 
-    Only chunks with a valid marker are included.  Returns (positions, importance)
-    sorted by position, or None if any chunk is missing/invalid.
+    None while any chunk of it is not finished or its result does not verify.
     """
-    from distsys.store import read_result, marker_is_valid, attempt_folder
+    from distsys.worker import committed_result
 
-    all_positions, all_values = [], []
-    for chunk in range(n_chunks):
-        chunk_start = chunk * POSITIONS_PER_CHUNK
-        chunk_end = min(chunk_start + POSITIONS_PER_CHUNK, CROP)
-        # recipe="ism", seed=sequence_index, stage="pos_START_END"
-        folder = attempt_folder(results_root, "ism", sequence_index,
-                                f"pos_{chunk_start}-{chunk_end}", 1)
-        if not marker_is_valid(folder):
+    chunk_jobs = [job for job in queue.all_jobs()
+                  if job["recipe"] == "ism" and job["seed"] == sequence_index and job["stage"].startswith(f"{model}_pos")]
+    profile = np.full(CROP, np.nan, dtype=np.float32)
+    for job in chunk_jobs:
+        if committed_result(queue, results_root, job) is None:
             return None
-        result = read_result(folder)
-        positions = np.load(folder / "positions.npy")
-        values = np.load(folder / "ism.npy")
-        all_positions.append(positions)
-        all_values.append(values)
-
-    positions = np.concatenate(all_positions)
-    values = np.concatenate(all_values)
-    order = np.argsort(positions)
-    return positions[order], values[order]
+        folder = attempt_folder(results_root, job["recipe"], job["seed"], job["stage"], job["winning_attempt"])
+        profile[np.load(folder / "positions.npy")] = np.load(folder / "ism.npy")
+    if np.isnan(profile).any():
+        return None
+    return profile

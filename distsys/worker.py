@@ -10,11 +10,12 @@ from pathlib import Path
 
 import torch
 
-from distsys.jobqueue import JobQueue
+from distsys.jobqueue import BELOW_GATE, FINISHED, JobQueue
 from distsys.store import attempt_folder, job_folder, read_result
 from distsys.train_job import LeaseLost, run_training_job
 
 CHECKPOINT_NAME = "checkpoint.pt"
+AUROC_GATE = 0.75  # the study's learning gate: configs/config.yaml auroc_gate, decision 12 in docs/decisions.md
 
 
 class Heartbeat(threading.Thread):
@@ -53,7 +54,7 @@ def ism_runner():
     from distsys.ism import run_ism_job
 
     def run(job, attempt_dir, checkpoint_path, on_epoch):
-        return run_ism_job(job, attempt_dir, checkpoint_path, None, on_epoch)
+        return run_ism_job(job, attempt_dir)
     return run
 
 
@@ -61,6 +62,13 @@ def choose_runner(job, arrays_dir, checkpoint_every):
     if job["recipe"] == "ism":
         return ism_runner()
     return default_runner(arrays_dir, checkpoint_every)
+
+
+def passes_learning_gate(job, result):
+    """Only real networks (stage 'train') are gated; label-shuffled controls and ISM chunks always pass."""
+    if job["stage"] != "train" or result.get("test_auroc") is None:
+        return True
+    return result["test_auroc"] >= AUROC_GATE
 
 
 def run_worker(db_path, results_root, worker_id, runner, arrays_dir=None, checkpoint_every=1,
@@ -92,7 +100,7 @@ def run_worker(db_path, results_root, worker_id, runner, arrays_dir=None, checkp
                 queue.heartbeat(job_id, attempt, last_epoch=epoch, val_auroc=validation_auroc)
 
             try:
-                job_runner = choose_runner(job, arrays_dir or "", checkpoint_every)
+                job_runner = runner or choose_runner(job, arrays_dir or "", checkpoint_every)
                 result = job_runner(job, attempt_dir, checkpoint_path, on_epoch)
             except LeaseLost as error:
                 queue.log_event(job_id, attempt, worker_id, "lease_lost", str(error))
@@ -103,7 +111,8 @@ def run_worker(db_path, results_root, worker_id, runner, arrays_dir=None, checkp
                 continue
             finally:
                 heartbeat.stop()
-            if queue.finish(job_id, attempt, result.get("val_auroc"), result.get("test_auroc")):
+            if queue.finish(job_id, attempt, result.get("val_auroc"), result.get("test_auroc"),
+                            passed_gate=passes_learning_gate(job, result)):
                 committed += 1
     finally:
         queue.close()
@@ -112,6 +121,6 @@ def run_worker(db_path, results_root, worker_id, runner, arrays_dir=None, checkp
 
 def committed_result(queue, results_root, job):
     """The result.json of the attempt that won, or None (not finished, or its marker does not verify)."""
-    if job["state"] != "finished" or job["winning_attempt"] is None:
+    if job["state"] not in (FINISHED, BELOW_GATE) or job["winning_attempt"] is None:
         return None
     return read_result(attempt_folder(results_root, job["recipe"], job["seed"], job["stage"], job["winning_attempt"]))

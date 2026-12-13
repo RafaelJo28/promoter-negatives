@@ -16,3 +16,16 @@ def make_synthetic_arrays(path, pairs_per_split=(240, 80, 80), seed=0):
         negative_split += [split] * count
     np.savez(path, positives=np.concatenate(positives), negatives=np.concatenate(negatives),
              positive_split=np.array(positive_split), negative_split=np.array(negative_split))
+
+
+def make_random_study_model(seed):
+    """An untrained network with the study architecture (wide_12) and fixed random weights, so tests run without the trained .pt files."""
+    import torch
+
+    from distsys.ism import CHANNELS, KERNEL_SIZE, POSITION_BINS
+    from explain.tiny_cnn import ShallowPositionalCNN
+
+    torch.manual_seed(seed)
+    model = ShallowPositionalCNN(channels=CHANNELS, kernel_size=KERNEL_SIZE, position_bins=POSITION_BINS)
+    model.eval()
+    return model

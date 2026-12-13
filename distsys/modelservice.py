@@ -22,7 +22,7 @@ import numpy as np
 import torch
 
 from explain.tiny_cnn import CROP, ShallowPositionalCNN, centre_crop, one_hot
-from distsys.ism import compute_ism_chunk
+from distsys.ism import compute_ism_chunk, sequence_to_indices
 
 VARIANT = "wide_12"
 ARCHITECTURE = "shallow"
@@ -40,16 +40,6 @@ def build_trained_model(model_path):
     model.load_state_dict(state)
     model.eval()
     return model
-
-
-def sequence_to_indices(sequence):
-    alphabet = {"A": 0, "C": 1, "G": 2, "T": 3}
-    if len(sequence) != 601:
-        raise ValueError(f"sequence must be 601 bases, got {len(sequence)}")
-    bad = [b for b in sequence.upper() if b not in alphabet]
-    if bad:
-        raise ValueError(f"sequence contains invalid bases: {sorted(set(bad))}")
-    return np.array([alphabet[b] for b in sequence.upper()], dtype=np.int64)
 
 
 def score_and_ism(model, base_indices):

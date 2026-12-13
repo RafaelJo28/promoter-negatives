@@ -10,7 +10,7 @@ import torch
 from distsys_helpers import make_synthetic_arrays
 
 from analysis_position_cnn import load_split
-from distsys.jobqueue import FINISHED, JobQueue
+from distsys.jobqueue import BELOW_GATE, FINISHED, JobQueue
 from distsys.store import attempt_folder, read_result
 from distsys.train_job import state_hash, train_checkpointed
 from distsys.worker import committed_result, run_worker
@@ -25,7 +25,7 @@ def fake_runner(calls, fail_first_time_for=None):
             raise RuntimeError("disk full")
         attempt_dir.mkdir(parents=True, exist_ok=True)
         (attempt_dir / "result.json").write_text("{}")
-        return {"val_auroc": 0.8, "test_auroc": 0.7}
+        return {"val_auroc": 0.8, "test_auroc": 0.8}  # above the 0.75 gate: these tests are about retries, not the gate
     return run
 
 
@@ -88,3 +88,28 @@ def test_a_worker_killed_midway_is_replaced_and_the_result_equals_an_unfailed_ru
     assert result["weights_sha256"] == state_hash(reference.state_dict())  # same weights as a run that never failed
     events = [event["event"] for event in queue.all_events()]
     assert "attempt_failed" in events and events.count("claimed") == 2
+
+
+def fixed_auroc_runner(test_auroc):
+    def run(job, attempt_dir, checkpoint_path, on_epoch):
+        attempt_dir.mkdir(parents=True, exist_ok=True)
+        return {"val_auroc": test_auroc, "test_auroc": test_auroc}
+    return run
+
+
+def test_a_real_network_under_the_gate_is_kept_as_below_gate_and_never_rerun(tmp_path):
+    queue = JobQueue(tmp_path / "q.db")
+    queue.enqueue([("C", 1, "train"), ("C", 1, "null")])
+    done = run_worker(tmp_path / "q.db", tmp_path / "res", "w1", fixed_auroc_runner(0.74), lease_seconds=30, poll_seconds=0.01)
+    states = {job["stage"]: job for job in queue.all_jobs()}
+    assert done == 2
+    assert states["train"]["state"] == BELOW_GATE and states["train"]["attempts"] == 1
+    assert states["null"]["state"] == FINISHED  # label-shuffled controls are not gated
+    assert queue.counts()[BELOW_GATE] == 1
+
+
+def test_a_real_network_exactly_at_the_gate_passes(tmp_path):
+    queue = JobQueue(tmp_path / "q.db")
+    queue.enqueue([("D", 2, "train")])
+    run_worker(tmp_path / "q.db", tmp_path / "res", "w1", fixed_auroc_runner(0.75), lease_seconds=30, poll_seconds=0.01)
+    assert queue.all_jobs()[0]["state"] == FINISHED

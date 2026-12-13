@@ -22,12 +22,12 @@ from distsys.jobs import study_jobs  # noqa: E402
 def status_text(queue):
     jobs = queue.all_jobs()
     lines = ["states: " + ", ".join(f"{state} {n}" for state, n in queue.counts().items()), ""]
-    lines.append(f"{'job':24s} {'state':9s} {'tries':>5s} {'epoch':>5s} {'val':>7s} {'test':>7s} worker")
+    lines.append(f"{'job':24s} {'state':10s} {'tries':>5s} {'epoch':>5s} {'val':>7s} {'test':>7s} worker")
     for job in jobs:
         val = f"{job['val_auroc']:.4f}" if job["val_auroc"] is not None else ""
         test = f"{job['test_auroc']:.4f}" if job["test_auroc"] is not None else ""
         epoch = "" if job["last_epoch"] is None else str(job["last_epoch"])
-        lines.append(f"{job['job_id']:24s} {job['state']:9s} {job['attempts']:>5d} {epoch:>5s} {val:>7s} {test:>7s} {job['worker'] or ''}")
+        lines.append(f"{job['job_id']:24s} {job['state']:10s} {job['attempts']:>5d} {epoch:>5s} {val:>7s} {test:>7s} {job['worker'] or ''}")
     return "\n".join(lines)
 
 
@@ -44,7 +44,7 @@ def main(argv=None):
     enqueue_ism.add_argument("--sequences", required=True, help="JSON: list of {'index': int, 'sequence': 'ACGT...'}")
     enqueue_ism.add_argument("--model-c", required=True, help="Recipe C model.pt")
     enqueue_ism.add_argument("--model-d", required=True, help="Recipe D model.pt")
-    enqueue_ism.add_argument("--chunks", type=int, default=10, help="position chunks per sequence")
+    enqueue_ism.add_argument("--chunks", type=int, default=10, help="position chunks per sequence and model")
     worker = sub.add_parser("worker")
     worker.add_argument("--db", required=True)
     worker.add_argument("--results", required=True)
@@ -77,24 +77,12 @@ def main(argv=None):
         queue = JobQueue(args.db)
         print(f"{queue.enqueue(jobs)} new jobs enqueued ({len(jobs)} requested)")
     elif args.command == "enqueue-ism":
+        from distsys.ism import ism_jobs
         Path(args.db).parent.mkdir(parents=True, exist_ok=True)
         sequences = json.loads(Path(args.sequences).read_text())
+        jobs = ism_jobs(sequences, {"C": args.model_c, "D": args.model_d}, args.chunks)
         queue = JobQueue(args.db)
-        added = 0
-        for entry in sequences:
-            index = entry["index"]
-            sequence = entry["sequence"]
-            crop = sequence[20:20 + 561]
-            n_chunks = (561 + args.chunks - 1) // args.chunks
-            for chunk in range(n_chunks):
-                start = chunk * args.chunks
-                end = min(start + args.chunks, 561)
-                job_id = f"ism_seq{index}_pos{start}-{end}"
-                cursor = queue.connection.execute(
-                    "INSERT OR IGNORE INTO jobs (job_id, recipe, seed, stage, order_index, state) VALUES (?, ?, ?, ?, ?, ?)",
-                    (job_id, "ism", index, f"pos_{start}-{end}", added, "queued"))
-                added += cursor.rowcount
-        print(f"{added} new ISM jobs enqueued ({len(sequences) * n_chunks} requested)")
+        print(f"{queue.enqueue(jobs)} new ISM jobs enqueued ({len(jobs)} requested)")
     elif args.command == "worker":
         from distsys.worker import run_worker
         name = args.name or f"worker-{os.getpid()}"

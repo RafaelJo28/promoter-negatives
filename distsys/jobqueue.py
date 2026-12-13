@@ -11,17 +11,20 @@ recovery time and wasted work.
 Restored from git history (commit 0600311^, pipeline/jobqueue.py) and changed: configurable lease, attempt-aware heartbeat
 and finish, the winning attempt is stored, events table, WAL mode.
 """
+import json
 import sqlite3
 import time
 
 MAX_ATTEMPTS = 3
 QUEUED, RUNNING, FINISHED, FAILED = "queued", "running", "finished", "failed"
+BELOW_GATE = "below_gate"  # committed, but a real network under the study's AUROC gate: reported as failed, never rerun
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (
     job_id TEXT PRIMARY KEY, recipe TEXT, seed INTEGER, stage TEXT, order_index INTEGER,
     state TEXT, attempts INTEGER DEFAULT 0, worker TEXT, started_at REAL, ended_at REAL,
-    heartbeat_at REAL, last_epoch INTEGER, val_auroc REAL, test_auroc REAL, error TEXT, winning_attempt INTEGER
+    heartbeat_at REAL, last_epoch INTEGER, val_auroc REAL, test_auroc REAL, error TEXT, winning_attempt INTEGER,
+    payload TEXT
 );
 CREATE TABLE IF NOT EXISTS events (
     at REAL, job_id TEXT, attempt INTEGER, worker TEXT, event TEXT, detail TEXT
@@ -55,6 +58,12 @@ class JobQueue:
         self.connection.execute("PRAGMA busy_timeout = 30000")
         self.connection.execute("PRAGMA journal_mode = WAL")
         self.connection.executescript(_SCHEMA)
+        self._add_payload_column_to_older_files()
+
+    def _add_payload_column_to_older_files(self):
+        columns = [row["name"] for row in self.connection.execute("PRAGMA table_info(jobs)")]
+        if "payload" not in columns:
+            self.connection.execute("ALTER TABLE jobs ADD COLUMN payload TEXT")
 
     def close(self):
         self.connection.close()
@@ -64,13 +73,18 @@ class JobQueue:
         self.connection.execute("INSERT INTO events VALUES (?, ?, ?, ?, ?, ?)", (now, job_id, attempt, worker, event, detail))
 
     def enqueue(self, jobs):
-        """jobs: list of (recipe, seed, stage). Jobs that are already known are left alone. Returns how many were new."""
+        """jobs: list of (recipe, seed, stage) or (recipe, seed, stage, payload).
+
+        payload is a JSON-able dict the worker needs to run the job (an ISM job's model and sequence); it travels with the job.
+        Jobs that are already known are left alone. Returns how many were new.
+        """
         start = self.connection.execute("SELECT COALESCE(MAX(order_index), -1) + 1 FROM jobs").fetchone()[0]
         added = 0
-        for offset, (recipe, seed, stage) in enumerate(interleave_recipes(jobs)):
+        for offset, (recipe, seed, stage, *payload) in enumerate(interleave_recipes(jobs)):
+            payload_text = json.dumps(payload[0]) if payload else None
             cursor = self.connection.execute(
-                "INSERT OR IGNORE INTO jobs (job_id, recipe, seed, stage, order_index, state) VALUES (?, ?, ?, ?, ?, ?)",
-                (job_id_for(recipe, seed, stage), recipe, seed, stage, start + offset, QUEUED))
+                "INSERT OR IGNORE INTO jobs (job_id, recipe, seed, stage, order_index, state, payload) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (job_id_for(recipe, seed, stage), recipe, seed, stage, start + offset, QUEUED, payload_text))
             added += cursor.rowcount
         return added
 
@@ -103,15 +117,20 @@ class JobQueue:
             "WHERE job_id = ? AND state = ? AND attempts = ?", (now, last_epoch, val_auroc, job_id, RUNNING, attempt))
         return cursor.rowcount == 1
 
-    def finish(self, job_id, attempt, val_auroc=None, test_auroc=None, now=None):
-        """True if this attempt is the first to commit the job. A later attempt is discarded (returns False)."""
+    def finish(self, job_id, attempt, val_auroc=None, test_auroc=None, now=None, passed_gate=True):
+        """True if this attempt is the first to commit the job. A later attempt is discarded (returns False).
+
+        passed_gate=False commits the job as BELOW_GATE instead of FINISHED; either way it is never run again.
+        """
         now = time.time() if now is None else now
+        state = FINISHED if passed_gate else BELOW_GATE
         cursor = self.connection.execute(
             "UPDATE jobs SET state = ?, ended_at = ?, winning_attempt = ?, val_auroc = COALESCE(?, val_auroc), "
-            "test_auroc = COALESCE(?, test_auroc) WHERE job_id = ? AND state != ?",
-            (FINISHED, now, attempt, val_auroc, test_auroc, job_id, FINISHED))
+            "test_auroc = COALESCE(?, test_auroc) WHERE job_id = ? AND state NOT IN (?, ?)",
+            (state, now, attempt, val_auroc, test_auroc, job_id, FINISHED, BELOW_GATE))
         won = cursor.rowcount == 1
-        self.log_event(job_id, attempt, None, "committed" if won else "discarded_duplicate", now=now)
+        committed_event = "committed" if passed_gate else "committed_below_gate"
+        self.log_event(job_id, attempt, None, committed_event if won else "discarded_duplicate", now=now)
         return won
 
     def fail_attempt(self, job_id, attempt, error, now=None):
@@ -145,7 +164,7 @@ class JobQueue:
         return returned
 
     def counts(self):
-        counts = {QUEUED: 0, RUNNING: 0, FINISHED: 0, FAILED: 0}
+        counts = {QUEUED: 0, RUNNING: 0, FINISHED: 0, BELOW_GATE: 0, FAILED: 0}
         for row in self.connection.execute("SELECT state, COUNT(*) AS n FROM jobs GROUP BY state"):
             counts[row["state"]] = row["n"]
         return counts
