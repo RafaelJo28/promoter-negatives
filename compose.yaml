@@ -1,0 +1,40 @@
+# The runner as separate containers: one coordinator and three workers on a private network.
+# Each container has its own file system. Workers share nothing with each other or the coordinator except the network:
+# results and checkpoints travel through the coordinator (--send-results). The training arrays are mounted read-only,
+# as an input data set copied to every machine would be.
+#
+#   docker build -t promoter-distsys .
+#   ARRAYS=runs/standin docker compose up -d coordinator
+#   docker compose run --rm --no-deps coordinator enqueue --db /data/queue.db --which null --recipes C --limit 6
+#   docker compose up -d worker1 worker2 worker3
+#   docker compose run --rm --no-deps coordinator status --db /data/queue.db
+#   docker compose exec worker1 sh -c 'kill -9 -1'   (a crash: Python killed inside the container, which Docker then restarts;
+#                                                     `docker kill` counts as a manual stop and is not restarted)
+#   docker compose down -v          (removes the containers and the coordinator's volume)
+services:
+  coordinator:
+    image: promoter-distsys
+    command: ["queue-server", "--db", "/data/queue.db", "--results", "/data/results", "--host", "0.0.0.0", "--port", "8100"]
+    volumes:
+      - coordinator_data:/data
+    init: true  # a small init process runs Python as its child, so a crashed Python process ends the container with an error
+    restart: on-failure  # a crashed coordinator is started again from its database file
+  worker1: &worker
+    image: promoter-distsys
+    command: ["worker", "--db", "http://coordinator:8100", "--results", "/scratch", "--arrays", "/arrays",
+              "--send-results", "--lease", "10", "--keep-polling", "--name", "worker1"]
+    volumes:
+      - ./${ARRAYS:-runs/standin}:/arrays:ro  # ARRAYS: a folder inside this repo
+    depends_on: [coordinator]
+    init: true
+    restart: on-failure  # a crashed worker comes back; its job was already handed to another worker when its lease ran out
+  worker2:
+    <<: *worker
+    command: ["worker", "--db", "http://coordinator:8100", "--results", "/scratch", "--arrays", "/arrays",
+              "--send-results", "--lease", "10", "--keep-polling", "--name", "worker2"]
+  worker3:
+    <<: *worker
+    command: ["worker", "--db", "http://coordinator:8100", "--results", "/scratch", "--arrays", "/arrays",
+              "--send-results", "--lease", "10", "--keep-polling", "--name", "worker3"]
+volumes:
+  coordinator_data:

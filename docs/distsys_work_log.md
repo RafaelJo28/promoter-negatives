@@ -90,3 +90,11 @@ Nicholas asked for this file on 2026-12-13 at about 17:10 ("don't ask me for con
 - Chain 3 queued after chain 2 (log `runs/overnight3_log.txt`): the same coordinator-crash runs on the stand-in data but without a shared folder (label `coord_send`), kill seeds 1-3, then the final summary. Estimated end about 03:45 (my estimate).
 
 **19:45 Containers (small gap).** `Dockerfile` and `.dockerignore`: one image for coordinator, workers, replicas and load balancers. It holds only the runner's code, torch 2.11.0 CPU, numpy 2.4.6, scikit-learn 1.9.1 and pandas 3.1.1 (the versions in `requirements-explain.txt`). Built while the sweep ran.
+
+**20:15 Containers run, and the maths write-up.**
+- `compose.yaml`: one coordinator and 3 workers, each container with its own file system; results travel through the coordinator (`--send-results`). The arrays are mounted read-only. Test on synthetic data, 6 jobs: worker1 crashed (Python killed inside its container) and the coordinator crashed 5 s later. Docker restarted both within about 8 s (restart policy `on-failure`), and the crashed worker's job finished on its second try.
+- Found: `docker kill` counts as a manual stop and is never restarted. Each container now runs a small init process (`init: true`), and a crash is simulated with `docker compose exec worker1 sh -c 'kill -9 -1'`.
+- Found: a dead worker's job is returned to the queue only when some worker looks for new work. With every other worker busy training, recovery waits for the first free worker (up to one job length), not only for the lease. This is how the design works, not a bug. Written into the analysis.
+- Containers are slower here than plain processes, because they share the CPU with the overnight sweep (synthetic jobs took several minutes each). No container speed numbers are claimed.
+- Weights from containers (Linux) are compared with an unfailed reference computed in a container. A reference computed on macOS may differ, because the two platforms use different maths libraries; that comparison is run too, for information only.
+- `docs/distsys_analysis.md` (gap 3): exactly-once argument, lease trade-off, predicted work lost per kill (k·E/2: about 19 / 38 / 76 s for k = 1 / 2 / 4), Young/Daly with measured C and M, and the Amdahl reading of Rafael's numbers. The predictions were written before the overnight numbers were read.
