@@ -57,7 +57,7 @@ Nicholas asked for this file on 2026-12-13 at about 17:10 ("don't ask me for con
 - The service experiment has a new phase, `kill_load_balancer`: 2 replicas, 2 load balancers, 4 clients, load balancer 1 killed at 30 s and restarted at 50 s. Smoke run (24 s): 22 requests, 0 errors. Every client in every phase now goes through `FailoverClient`; with one load balancer it behaves as before.
 - The overnight chain runs the service experiment after the sweep, so the 3 repeats will include this phase.
 
-**18:40 Gap 1: workers reach the queue over the network.** (Gap 2's second half, the coordinator, is covered here too.)
+**18:15 Gap 1: workers reach the queue over the network.** (Gap 2's second half, the coordinator, is covered here too.)
 - `distsys/queueserver.py` and `python -m distsys.cli queue-server`: one coordinator process owns the SQLite file. Workers call it over HTTP (`worker --db http://HOST:PORT`). Only the 7 methods a worker needs can be called over the network (a test checks that `enqueue` cannot).
 - What still has to be shared across machines: the `--results` folder (results and checkpoints), so a replacement worker on another machine can resume a checkpoint. That is a network folder, as on a cluster. The stand-in arrays are copied once to each machine (read-only input). Alternative: upload results and checkpoints to the coordinator over HTTP. Not done tonight: about 2 more hours, and it makes the coordinator a bottleneck for 230 KB checkpoints every epoch.
 - Leases are judged by the coordinator's clock only (workers never send a time), so machines with different clocks cannot expire each other's leases.
@@ -66,3 +66,10 @@ Nicholas asked for this file on 2026-12-13 at about 17:10 ("don't ask me for con
 - `experiments.py --via-coordinator [--kill-coordinator-at S --coordinator-down S]`: fault runs through a coordinator process that is SIGKILLed and restarted. Smoke run (synthetic data, 4 jobs, 2 workers, worker kills every 15 s, coordinator killed at 10 s and back at 15 s): 4/4 jobs, 5 worker kills, weights bit-identical to the unfailed reference.
 - Tests: `tests/test_distsys_queueserver.py` (worker over HTTP, coordinator crash and return, only worker methods reachable).
 - Still one machine tonight unless a second computer appears. The demo can show `--host 0.0.0.0` and a worker started with the coordinator's address.
+
+**18:16 Chain 2 queued** (detached, log `runs/overnight2_log.txt`). It waits for chain 1 to end, then runs 3 coordinator-crash fault runs on the stand-in data into `runs/sweep/` (shared reference): 12 jobs, 4 workers, a worker killed every 60 s on average, checkpoint every epoch, coordinator SIGKILLed at 300 s and back 10 s later, kill seeds 1-3. Then it writes `runs/sweep_summary_final.txt`. Estimated 45 min after chain 1 (my estimate), so about 03:00.
+
+**18:35 Live demo script `distsys/demo.py`.** Both demos run on their own clock, so nothing has to be typed during the talk.
+- `python -m distsys.demo service` (about 75 s with the default 15 s steps): 2 replicas, 2 load balancers, requests one after another. It prints which load balancer and replica answered each one. Then r1 is killed, r1 restarted, lb1 killed, lb1 restarted. Tried with 8 s steps: 24 requests, 0 failures. Traffic moved to r2 at once, r1 rejoined about 7 s after its restart, and the client moved to lb2 at once.
+- `python -m distsys.demo queue` (about 60 s): a coordinator process, 3 workers and 6 small synthetic training jobs. One line per job shows state, worker and attempt. Worker w1 is killed (its job comes back as "try 2" on another worker), then the coordinator is killed and restarted from the same file. Tried with 4 jobs: all finished.
+- One of 3 tries of the service demo printed a few tracebacks from the server processes (not seen again in 2 more tries; cause not found). The demo output itself was unaffected. If it happens live: the requests keep succeeding, so say so and carry on.
