@@ -1,0 +1,43 @@
+# DistSys work log (2026-12-13 to 2026-12-14)
+
+Decisions made while preparing the DistSys presentation of 2026-12-14 09:30. Newest last. Each entry: what was decided, what else was possible, why.
+Nicholas asked for this file on 2026-12-13 at about 17:10 ("don't ask me for confirmation on the jobs. Just do them and log your decisions").
+
+## 2026-12-13
+
+**17:00 Baseline.** Rafael's 25 distsys tests on the Mac: 23 passed, 2 failed (`test_worker_finishes_every_job_and_survives_a_failing_one`, `test_worker_picks_up_a_job_whose_worker_died`, both `FileNotFoundError: train_arrays_C.npz`).
+
+**17:05 Three bugs found, all fixed (Nicholas chose "fix all 3").** Commit `dccc8d6`.
+1. `run_worker` ignored the `runner` argument and always picked the real training runner. Cause of the 2 failures. Fix: use `runner` when given. Rafael's measured numbers are not affected: `experiments.py` starts workers through the CLI, which passes no runner.
+2. The load balancer asked replicas for `/health/health` (the URL got `/health` twice), so every live replica was marked down every 2 s. Requests still worked only because the balancer falls back to trying every replica. Fix: one URL.
+3. Queued ISM could not run: 57 of 57 chunk jobs failed with `KeyError: 'model_path'` because the queue stored no model or sequence. Fix: a `payload` column (JSON) in the jobs table, added automatically to older queue files. One job per sequence x model x chunk. `--chunks` now means what its help text says (chunks per sequence and model; before it was used as the chunk size). The merge reads the winning attempt of every chunk (before: always attempt 1, with a chunk size that did not match the enqueue).
+   Alternative considered: a side file next to the queue with the sequences. Rejected: the payload travels with the job, which is what a multi-machine queue needs later.
+
+**17:05 Learning gate (Nicholas chose "keep result, new state").** A real network (stage `train`) with test AUROC below 0.75 is committed as `below_gate`: its files are kept, it is never rerun, `status` counts it apart. Exactly 0.75 passes. Label-shuffled controls (stage `null`) and ISM chunks are never gated. Source: decision 12 in `docs/decisions.md`, `configs/config.yaml` `auroc_gate`.
+   The gate value is a constant in `distsys/worker.py` that points at the config, not read from the config file. Reason: the worker then needs no config path; the cost is the number living in two places.
+   Rafael's retry test used a fake test AUROC of 0.70 on a `train` job, which the gate now sets aside. Changed to 0.80; that test is about retries, not the gate.
+
+**17:05 Run script for any computer.** `distsys/run_full.py` runs the same steps as `run_full.ps1` with the Python that starts it. Kept `run_full.ps1` (Rafael's, still valid on Windows).
+
+**17:10 Commit and push** `dccc8d6` to `origin/distsys` (Nicholas approved).
+
+**17:15 Model service experiment (`distsys/service_experiment.py`).** It measures what the live demo shows.
+- Workload: one `/score` request = score plus ISM on the real networks `C_seed101.pt` (Recipe C = paper Recipe A) and `D_seed201.pt` (repo D = paper B), for one test-split promoter. About 1.4 s per request with 1 client on the Mac. Chosen because it is what the service is for; a score-only request needs 1 forward pass per network instead of 1,684 (not measured), so it would mostly measure HTTP, not the model.
+- Replicas, load balancer and clients are separate processes started through `python -m distsys.cli`, as a deployment would be. Clients are threads in the experiment process.
+- Each replica gets 4 torch threads (`--threads 4`), in both the 1-replica and the 2-replica runs, so 2 replicas use the 8 cores and 1 replica uses 4. Alternative: 1 replica with 8 threads. Not chosen as the default, so the comparison is "add a replica", not "add threads". Consequence to say in the talk: on one 8-core machine a second replica adds fault tolerance; any throughput gain comes from using more cores, not from distribution.
+- Kill phase: 2 replicas, 4 clients, 90 s, replica r1 killed with SIGKILL at 30 s and restarted at 50 s. Counts errors seen by clients and which replica answered, per 10 s window.
+- Each `/score` answer now names the replica that answered (`"replica"` field), so failover is visible in the demo. The failover test was changed to compare scores only.
+- Smoke run (5 s phases) gave 0 client errors in the kill phase. A request in flight on the killed replica is retried by the load balancer on the other one, so its latency roughly doubles but it does not fail.
+
+**17:43 Service run 1 (`runs/service/`, not in git): failover works, scaling does not.**
+- Kill phase: 43 requests, 0 errors. r1 killed at 30 s, r2 answered everything after that.
+- Throughput (requests per second, 60 s phases), 1 replica vs 2 replicas: 1 client 0.75 vs 0.73, 2 clients 0.83 vs 0.67, 4 clients 0.80 vs 0.38, 8 clients 0.67 vs 0.40. Two replicas were up to 2x WORSE.
+- r1 restarted at 50 s but answered its first request only at 81 s. An idle replica starts in 6.2 s (measured).
+- Diagnosis: thread oversubscription. A replica ran concurrent requests side by side, each with 4 torch threads: 2 replicas x 2 requests x 4 threads = 16 threads on 8 cores (4 fast, 4 efficiency). The restarting replica also had to load torch on a fully loaded machine.
+- Fix: each replica answers one request at a time (a lock in `ModelService.score`); waiting requests queue inside the replica. Alternative: 1 torch thread per request and many requests in parallel. Not chosen: a single-threaded ISM request takes longer, which is worse for the demo's one-user latency.
+- Rerun with the fix: `runs/service_serial/`.
+
+**17:55 Service run 2 (`runs/service_serial/`), one request at a time per replica.**
+- 2 replicas, throughput for 1/2/4/8 clients: 0.95 / 1.17 / 1.17 / 1.33 requests per second (run 1: 0.73 / 0.67 / 0.38 / 0.40). Middle latency with 8 clients 6.6 s (run 1: 27.1 s).
+- Kill phase: 78 requests, 0 errors. r1 killed at 30 s, restarted at 50 s, answering again in the 60-70 s window (run 1: 81 s).
+- 1 replica, 1 client: middle latency 2.63 s against 1.28 s in run 1. The lock cannot matter with one client, so this is run-to-run noise, probably macOS placing the process on the slow efficiency cores. Decision: one run is not evidence. The service experiment is repeated 3 times after the overnight sweep, on an otherwise idle machine, and the talk uses the mean and spread.

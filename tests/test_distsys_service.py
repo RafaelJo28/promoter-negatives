@@ -100,7 +100,9 @@ def test_requests_keep_being_answered_after_one_replica_is_killed(model_paths):
         stop(first)
         answers = [post_score(lb_url, sequence) for _ in range(4)]
         assert all(status == 200 for status, _ in answers)
-        assert all(answer == before for _, answer in answers)  # the surviving replica gives the same scores
+        assert all(answer["replica"] == "r2" for _, answer in answers)
+        assert all(answer["recipe_c"] == before["recipe_c"] and answer["recipe_d"] == before["recipe_d"]
+                   for _, answer in answers)  # the surviving replica gives the same scores
     finally:
         stop(second)
         stop(lb_server)

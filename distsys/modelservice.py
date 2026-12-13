@@ -61,15 +61,20 @@ class ModelService:
         self.model_c = build_trained_model(model_c_path)
         self.model_d = build_trained_model(model_d_path)
         self.lock = threading.Lock()
+        # Concurrent requests wait here: each already uses all of the replica's torch threads, and running several at once
+        # oversubscribes the cores (measured: 2 replicas x 4 clients gave half the throughput of 1 replica).
+        self.one_request_at_a_time = threading.Lock()
         self.requests = 0
 
     def score(self, sequence):
         base_indices = sequence_to_indices(sequence)
         with self.lock:
             self.requests += 1
-        score_c, ism_c = score_and_ism(self.model_c, base_indices)
-        score_d, ism_d = score_and_ism(self.model_d, base_indices)
+        with self.one_request_at_a_time:
+            score_c, ism_c = score_and_ism(self.model_c, base_indices)
+            score_d, ism_d = score_and_ism(self.model_d, base_indices)
         return {
+            "replica": self.replica_name,
             "recipe_c": {"score": score_c, "ism": ism_c.tolist()},
             "recipe_d": {"score": score_d, "ism": ism_d.tolist()},
         }
