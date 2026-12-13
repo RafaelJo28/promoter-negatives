@@ -110,3 +110,15 @@ Nicholas asked for this file on 2026-12-13 at about 17:10 ("don't ask me for con
   1. pool seed 1, 2. service experiment x3 (with the load-balancer kill), 3. coordinator crash without a shared folder (seed 1), 4. checkpoint every epoch, seeds 2 and 3, 5. scaling 1/2/4/8, 6. no checkpoint and pool, seed 2, 7. no checkpoint, seed 3.
 - Dropped: kill seeds 4 and 5; checkpoint every 2 and 4 epochs for seeds 2 and 3 (one seed each remains, enough to compare with the k·E/2 prediction); the coordinator-crash runs with a shared folder (the version without one is the stronger test).
 - Estimated (my estimate): steps 1-5 end about 04:00, step 6 about 06:30, step 7 probably not before the talk. Whatever is still running at 07:00 gets stopped, so the demo has the CPU.
+
+**00:58 Night run finished (00:52), checks done.**
+- Night results (`runs/sweep/summary.md`, `runs/sweep_summary_final.txt`, `runs/service_rep1..3/`):
+  - Checkpoint every epoch, kill seeds 1-3: 12/12 jobs each, all identical to the unfailed reference (28, 5 and 14 kills).
+  - No checkpoint, seeds 1-3: 10/12 (2 given up after 20 tries, 87 kills), 12/12 (12 kills), 12/12 (17 kills). Every finished job identical.
+  - Plain process pool, seeds 1-2: 0/12 and 3/12; it broke at the first kill both times.
+  - Work lost per kill hitting a running job (seed 1): 26.9 / 58.8 / 93.5 s for checkpoints every 1 / 2 / 4 epochs. The prediction k·E/2 written at 20:13 gave 19 / 38 / 76 s with E = 37.8 s, or about 24 / 47 / 94 s with the epoch time seen under load.
+  - Coordinator SIGKILLed at 300 s and back after 10 s, no shared folder (seed 1): 12/12, identical, 12 worker kills.
+  - Scaling on the Mac (12 jobs): speedup 1.00 / 1.48 / 1.90 / 1.74 at 1 / 2 / 4 / 8 workers; mean job time 94 / 121 / 179 / 392 s. 8 workers are slower than 4, as predicted for 4 fast + 4 efficiency cores.
+  - Service, 3 repeats on a quiet machine: 1 replica 1.68-1.88 requests/s; 2 replicas 2.10-2.30 with 2 or more clients. Replica kill and load-balancer kill: 0 errors in all 3 repeats.
+- Full test suite: 41 distsys tests pass together, and the 87 other tests of the repository pass.
+- Container identity check, redone on a quiet machine: the reference computed inside a container matches all 6 container jobs, including job 412, whose worker crashed and which finished on its 2nd try. So "identical after a crash" now holds inside containers too. The macOS reference differs from all 6 (different maths libraries), as expected. Containers and their volume removed afterwards; the lombakita containers were not touched.
