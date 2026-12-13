@@ -1,0 +1,100 @@
+"""Worker: claim a job, keep the lease alive from a background thread, run the job, commit the result.
+
+One worker is one process with one torch thread by default (so that N workers use N cores and the scaling numbers are fair).
+A worker that dies leaves its checkpoint behind, its lease runs out, and another worker resumes the job with the same seed.
+"""
+import threading
+import time
+import traceback
+from pathlib import Path
+
+import torch
+
+from distsys.jobqueue import JobQueue
+from distsys.store import attempt_folder, job_folder, read_result
+from distsys.train_job import LeaseLost, run_training_job
+
+CHECKPOINT_NAME = "checkpoint.pt"
+
+
+class Heartbeat(threading.Thread):
+    """Renews the lease every lease_seconds / 3, on its own database connection. `lost` is set if the queue refuses a renewal."""
+
+    def __init__(self, db_path, job_id, attempt, lease_seconds):
+        super().__init__(daemon=True)
+        self.db_path, self.job_id, self.attempt = db_path, job_id, attempt
+        self.interval = max(0.2, lease_seconds / 3)
+        self.stop_event = threading.Event()
+        self.lost = threading.Event()
+
+    def run(self):
+        queue = JobQueue(self.db_path)
+        try:
+            while not self.stop_event.wait(self.interval):
+                if not queue.heartbeat(self.job_id, self.attempt):
+                    self.lost.set()
+                    return
+        finally:
+            queue.close()
+
+    def stop(self):
+        self.stop_event.set()
+        self.join(timeout=5)
+
+
+def default_runner(arrays_dir, checkpoint_every=1):
+    def run(job, attempt_dir, checkpoint_path, on_epoch):
+        return run_training_job(job, attempt_dir, checkpoint_path, arrays_dir, checkpoint_every, on_epoch)
+    return run
+
+
+def run_worker(db_path, results_root, worker_id, runner, lease_seconds=60.0, stop_when_idle=True, poll_seconds=2.0, threads=1,
+               max_jobs=None, sleep=time.sleep, max_attempts=3):
+    """Returns the number of jobs this worker committed. runner(job, attempt_dir, checkpoint_path, on_epoch) -> result dict."""
+    torch.set_num_threads(threads)
+    queue = JobQueue(db_path, max_attempts)
+    committed = 0
+    try:
+        while max_jobs is None or committed < max_jobs:
+            queue.requeue_expired(lease_seconds)
+            job = queue.claim_next(worker_id)
+            if job is None:
+                counts = queue.counts()
+                if stop_when_idle and counts["queued"] == 0 and counts["running"] == 0:
+                    return committed
+                sleep(poll_seconds)
+                continue
+            job_id, attempt = job["job_id"], job["attempts"]
+            attempt_dir = attempt_folder(results_root, job["recipe"], job["seed"], job["stage"], attempt)
+            checkpoint_path = job_folder(results_root, job["recipe"], job["seed"], job["stage"]) / CHECKPOINT_NAME
+            heartbeat = Heartbeat(db_path, job_id, attempt, lease_seconds)
+            heartbeat.start()
+
+            def on_epoch(epoch, validation_auroc, job_id=job_id, attempt=attempt, heartbeat=heartbeat):
+                if heartbeat.lost.is_set():
+                    raise LeaseLost(f"{job_id}: attempt {attempt} lost its lease")
+                queue.heartbeat(job_id, attempt, last_epoch=epoch, val_auroc=validation_auroc)
+
+            try:
+                result = runner(job, attempt_dir, checkpoint_path, on_epoch)
+            except LeaseLost as error:
+                queue.log_event(job_id, attempt, worker_id, "lease_lost", str(error))
+                continue
+            except Exception as error:  # a failing job must not stop the worker
+                queue.fail_attempt(job_id, attempt, f"{type(error).__name__}: {error}")
+                traceback.print_exc()
+                continue
+            finally:
+                heartbeat.stop()
+            if queue.finish(job_id, attempt, result.get("val_auroc"), result.get("test_auroc")):
+                committed += 1
+    finally:
+        queue.close()
+    return committed
+
+
+def committed_result(queue, results_root, job):
+    """The result.json of the attempt that won, or None (not finished, or its marker does not verify)."""
+    if job["state"] != "finished" or job["winning_attempt"] is None:
+        return None
+    return read_result(attempt_folder(results_root, job["recipe"], job["seed"], job["stage"], job["winning_attempt"]))
