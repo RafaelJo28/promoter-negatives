@@ -91,10 +91,10 @@ def run_reference(args):
 
 
 # ---------------------------------------------------------------- queue runs, with optional fault injection
-def spawn_worker(db, results, arrays, name, lease, checkpoint_every, max_attempts):
+def spawn_worker(db, results, arrays, name, lease, checkpoint_every, max_attempts, extra_args=()):
     return subprocess.Popen([sys.executable, "-m", "distsys.cli", "worker", "--db", str(db), "--results", str(results), "--arrays", str(arrays),
                              "--lease", str(lease), "--threads", "1", "--checkpoint-every", str(checkpoint_every), "--max-attempts", str(max_attempts),
-                             "--name", name], cwd=ROOT)
+                             "--name", name, *extra_args], cwd=ROOT)
 
 
 def kill_one(queue, results, workers, rng, now):
@@ -118,9 +118,11 @@ def kill_one(queue, results, workers, rng, now):
     return {"at": now, "worker": name, "job_id": job_id, "wasted_seconds": wasted}
 
 
-def start_coordinator(db, port, max_attempts):
+def start_coordinator(db, port, max_attempts, results_root=None):
+    """The queue-server process. results_root: the folder for results that workers send (None: workers share a folder)."""
+    extra = ["--results", str(results_root)] if results_root is not None else []
     return subprocess.Popen([sys.executable, "-m", "distsys.cli", "queue-server", "--db", str(db), "--port", str(port),
-                             "--max-attempts", str(max_attempts)], cwd=ROOT)
+                             "--max-attempts", str(max_attempts), *extra], cwd=ROOT)
 
 
 def free_port():
@@ -134,10 +136,10 @@ class CoordinatorCrashes:
     """With --via-coordinator: the queue-server process, SIGKILLed at --kill-coordinator-at seconds (if given) and started
     again --coordinator-down seconds later. Without it: nothing, and workers open the SQLite file directly."""
 
-    def __init__(self, args, db):
-        self.args, self.db = args, db
+    def __init__(self, args, db, results_root=None):
+        self.args, self.db, self.results_root = args, db, results_root
         self.port = free_port() if args.via_coordinator else None
-        self.process = start_coordinator(db, self.port, args.max_attempts) if args.via_coordinator else None
+        self.process = start_coordinator(db, self.port, args.max_attempts, results_root) if args.via_coordinator else None
         self.killed_at, self.restarted_at = None, None
 
     def worker_location(self):
@@ -152,7 +154,7 @@ class CoordinatorCrashes:
             self.process.wait()
             self.killed_at = now - started
         elif self.killed_at is not None and self.restarted_at is None and now - started >= self.killed_at + self.args.coordinator_down:
-            self.process = start_coordinator(self.db, self.port, self.args.max_attempts)
+            self.process = start_coordinator(self.db, self.port, self.args.max_attempts, self.results_root)
             self.restarted_at = now - started
 
     def stop(self):
@@ -172,7 +174,9 @@ def run_queue(args, label, workers, kill_every=None, checkpoint_every=1):
     jobs = resolve_jobs(args)
     queue.enqueue(jobs)
     rng = random.Random(args.seed)
-    coordinator = CoordinatorCrashes(args, db)
+    if args.send_results and not args.via_coordinator:
+        raise SystemExit("--send-results needs --via-coordinator")
+    coordinator = CoordinatorCrashes(args, db, results if args.send_results else None)
     live, kills, started = {}, [], time.time()
     next_kill = started + rng.expovariate(1 / kill_every) if kill_every else None
     spawned = 0
@@ -181,7 +185,11 @@ def run_queue(args, label, workers, kill_every=None, checkpoint_every=1):
         nonlocal spawned
         spawned += 1
         name = f"w{spawned}"
-        live[name] = spawn_worker(coordinator.worker_location(), results, arrays, name, args.lease, checkpoint_every, args.max_attempts)
+        if args.send_results:  # each worker gets its own folder, as if on its own machine; results reach `results` via the coordinator
+            live[name] = spawn_worker(coordinator.worker_location(), folder / "worker_disks" / name, arrays, name, args.lease,
+                                      checkpoint_every, args.max_attempts, ["--send-results"])
+        else:
+            live[name] = spawn_worker(coordinator.worker_location(), results, arrays, name, args.lease, checkpoint_every, args.max_attempts)
 
     for _ in range(workers):
         spawn()
@@ -215,7 +223,7 @@ def run_queue(args, label, workers, kill_every=None, checkpoint_every=1):
             proc.kill()
     coordinator.stop()
     metrics = queue_metrics(queue, results, args, label, workers, kill_every, checkpoint_every, wall, kills)
-    metrics.update({"via_coordinator": bool(args.via_coordinator), "coordinator_killed_at": coordinator.killed_at,
+    metrics.update({"via_coordinator": bool(args.via_coordinator), "send_results": bool(args.send_results), "coordinator_killed_at": coordinator.killed_at,
                     "coordinator_restarted_at": coordinator.restarted_at})
     return write_metrics(folder, metrics)
 
@@ -398,6 +406,7 @@ def main(argv=None):
     parser.add_argument("--via-coordinator", action="store_true", help="workers reach the queue over HTTP through a queue-server process")
     parser.add_argument("--kill-coordinator-at", type=float, default=None, help="seconds into the run to SIGKILL the queue-server")
     parser.add_argument("--coordinator-down", type=float, default=10.0, help="seconds before the killed queue-server is started again")
+    parser.add_argument("--send-results", action="store_true", help="with --via-coordinator: no shared results folder; workers send results")
     parser.add_argument("--timeout", type=float, default=6 * 3600)
     args = parser.parse_args(argv)
     if args.command != "summarize" and not (args.arrays or args.synthetic):

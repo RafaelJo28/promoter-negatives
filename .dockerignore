@@ -1,0 +1,8 @@
+# Only the runner's code goes into the image (see Dockerfile); data, results and environments stay out.
+*
+!distsys/
+!explain/__init__.py
+!explain/tiny_cnn.py
+!models/
+!scripts/analysis_position_cnn.py
+**/__pycache__

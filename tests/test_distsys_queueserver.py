@@ -88,3 +88,76 @@ def test_only_worker_methods_can_be_called_over_the_network(tmp_path):
     finally:
         stop(server)
     assert JobQueue(tmp_path / "q.db").all_jobs() == []
+
+
+def test_a_file_path_outside_the_results_folder_is_refused(tmp_path):
+    server = make_server(tmp_path / "q.db", "127.0.0.1", 0, results_root=tmp_path / "results")
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    remote = RemoteJobQueue(f"http://127.0.0.1:{server.server_address[1]}", retry_seconds=2)
+    try:
+        remote.upload_file("C/1/train/attempt_1/result.json", b"{}")
+        assert remote.download_file("C/1/train/attempt_1/result.json") == b"{}"
+        with pytest.raises(urllib.error.HTTPError):
+            remote.upload_file("../escaped.txt", b"x")
+        assert not (tmp_path / "escaped.txt").exists()
+        assert remote.download_file("C/1/train/missing.json") is None
+    finally:
+        stop(server)
+
+
+def wait_for(condition, timeout, what):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if condition():
+            return
+        time.sleep(0.1)
+    raise AssertionError(f"timed out waiting for {what}")
+
+
+def test_workers_without_a_shared_folder_resume_a_killed_job_from_the_coordinators_checkpoint(tmp_path):
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    import numpy as np
+    import torch
+    from distsys_helpers import make_synthetic_arrays
+
+    from analysis_position_cnn import load_split
+    from distsys.train_job import state_hash, train_checkpointed
+    from distsys.worker import committed_result
+
+    arrays_dir = tmp_path / "arrays"
+    arrays_dir.mkdir()
+    make_synthetic_arrays(arrays_dir / "train_arrays_C.npz", pairs_per_split=(160, 60, 60))
+    archive = np.load(arrays_dir / "train_arrays_C.npz", allow_pickle=True)
+    splits = {split: load_split({key: archive[key] for key in archive.files}, split) for split in ("train", "val", "test")}
+    torch.set_num_threads(1)
+    reference, *_ = train_checkpointed(21, splits["train"], splits["val"])
+
+    queue = JobQueue(tmp_path / "q.db")
+    queue.enqueue([("C", 21, "train")])
+    server = make_server(tmp_path / "q.db", "127.0.0.1", 0, results_root=tmp_path / "coordinator_results")
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_address[1]}"
+    root = Path(__file__).resolve().parents[1]
+
+    def worker_command(name):
+        return [sys.executable, "-m", "distsys.cli", "worker", "--db", url, "--results", str(tmp_path / f"disk_of_{name}"),
+                "--arrays", str(arrays_dir), "--lease", "3", "--threads", "1", "--send-results", "--name", name]
+    try:
+        first = subprocess.Popen(worker_command("victim"), cwd=root)
+        wait_for(lambda: (queue.all_jobs()[0]["last_epoch"] or 0) >= 2, 300, "the first worker to finish two epochs")
+        first.kill()
+        first.wait()
+        second = subprocess.Popen(worker_command("rescuer"), cwd=root)
+        assert second.wait(timeout=600) == 0
+    finally:
+        stop(server)
+
+    job = queue.all_jobs()[0]
+    result = committed_result(queue, tmp_path / "coordinator_results", job)
+    assert job["state"] == FINISHED and job["winning_attempt"] == 2
+    assert result is not None and result["resumed_from_epoch"] >= 2  # resumed from the checkpoint the coordinator held
+    assert result["weights_sha256"] == state_hash(reference.state_dict())
+    assert not (tmp_path / "disk_of_rescuer" / "C" / "21" / "train" / "attempt_1").exists()  # nothing shared between the two
