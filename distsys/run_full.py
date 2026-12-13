@@ -2,7 +2,7 @@
 metrics.json exists is skipped.
 
   python -m distsys.run_full                          the steps of run_full.ps1 (Rafael's plan, 24 jobs, into runs/full)
-  python -m distsys.run_full --plan checkpoint-sweep  checkpoint intervals x kill seeds (12 jobs, into runs/sweep)
+  python -m distsys.run_full --plan checkpoint-sweep  checkpoint every 1/2/4 epochs or never x 5 kill seeds, scaling (12 jobs, into runs/sweep)
 
 Run from the repo root, laptop plugged in and otherwise idle (on a Mac: `caffeinate -is python -m distsys.run_full ...`).
 The stand-in arrays must exist first: `python -m distsys.make_standin_arrays --out runs/standin`.
@@ -37,23 +37,31 @@ def full_plan_steps(out):
     return steps
 
 
-def checkpoint_sweep_steps(out):
-    """Reference, then for each kill seed every checkpoint interval (1, 2, 4, 8 epochs, none) and the plain pool, then scaling.
+def sweep_seed_steps(common, seed):
+    """Every checkpoint interval (1, 2, 4 epochs, none) under one kill seed, then the plain pool for seeds 1 to 3."""
+    seed_args = ["--seed", str(seed), "--max-attempts", "20"]
+    steps = []
+    for every in (1, 2, 4):
+        steps.append((f"faults ckpt every {every} seed {seed}", f"faults_ck{every}_n4_s{seed}",
+                      ["faults"] + common + FAULTS + seed_args + ["--checkpoint-every", str(every), "--label", f"faults_ck{every}"]))
+    steps.append((f"faults nockpt seed {seed}", f"faults_nockpt_n4_s{seed}", ["faults"] + common + FAULTS + seed_args + ["--no-checkpoint"]))
+    if seed <= 3:
+        steps.append((f"pool seed {seed}", f"pool_n4_faults_s{seed}", ["pool"] + common + FAULTS + ["--seed", str(seed)]))
+    return steps
 
-    Ordered seed by seed, so a run stopped early still has every interval for the seeds it finished.
+
+def checkpoint_sweep_steps(out):
+    """Reference, kill seeds 1 to 3, scaling, then kill seeds 4 and 5. A stand-in job stops after about 5 epochs, so an
+    interval of 8 epochs would equal no checkpoint. Seeds 4 and 5 come last: a run stopped early still has the core set.
     """
     common = common_args(out, 12)
     steps = [("reference", "reference", ["reference"] + common)]
-    for seed in (1, 2, 3, 4, 5):
-        seed_args = ["--seed", str(seed), "--max-attempts", "20"]
-        for every in (1, 2, 4, 8):
-            steps.append((f"faults ckpt every {every} seed {seed}", f"faults_ck{every}_n4_s{seed}",
-                          ["faults"] + common + FAULTS + seed_args + ["--checkpoint-every", str(every), "--label", f"faults_ck{every}"]))
-        steps.append((f"faults nockpt seed {seed}", f"faults_nockpt_n4_s{seed}", ["faults"] + common + FAULTS + seed_args + ["--no-checkpoint"]))
-        if seed <= 3:
-            steps.append((f"pool seed {seed}", f"pool_n4_faults_s{seed}", ["pool"] + common + FAULTS + ["--seed", str(seed)]))
+    for seed in (1, 2, 3):
+        steps += sweep_seed_steps(common, seed)
     for workers in (1, 2, 4, 8):
         steps.append((f"scaling {workers}", f"scale_n{workers}", ["scaling"] + common + ["--workers", str(workers)]))
+    for seed in (4, 5):
+        steps += sweep_seed_steps(common, seed)
     return steps
 
 
