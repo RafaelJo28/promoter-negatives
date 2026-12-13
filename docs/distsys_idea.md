@@ -24,7 +24,7 @@ Example: start all runs, kill one worker halfway through. The system notices, gi
 
 ## Rules that protect the research (from Chapter VIII, Section E)
 - A job stopped by the infrastructure is rerun with the same seed and settings, never a new seed.
-- A run that finishes but falls below the AUROC gate is reported as failed and never rerun.
+- A run that finishes but falls below the AUROC gate is reported as failed and never rerun. The study's gate is a test AUROC of at least 0.75 per real network (`configs/config.yaml`, decision 12 in `docs/decisions.md`). The proposal's 0.80 was replaced, and every Recipe B network (own AUROC about 0.789) would fail at 0.80. Label-shuffled controls are not gated.
 - Reported ISM and motif results come from the batch pipeline, not from service requests.
 - Attempts, resumes and failures per run are reported with the results.
 
