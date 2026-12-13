@@ -111,7 +111,7 @@ Nicholas asked for this file on 2026-12-13 at about 17:10 ("don't ask me for con
 - Dropped: kill seeds 4 and 5; checkpoint every 2 and 4 epochs for seeds 2 and 3 (one seed each remains, enough to compare with the k·E/2 prediction); the coordinator-crash runs with a shared folder (the version without one is the stronger test).
 - Estimated (my estimate): steps 1-5 end about 04:00, step 6 about 06:30, step 7 probably not before the talk. Whatever is still running at 07:00 gets stopped, so the demo has the CPU.
 
-**00:58 Night run finished (00:52), checks done.**
+**00:56 Night run finished (00:52), checks done.**
 - Night results (`runs/sweep/summary.md`, `runs/sweep_summary_final.txt`, `runs/service_rep1..3/`):
   - Checkpoint every epoch, kill seeds 1-3: 12/12 jobs each, all identical to the unfailed reference (28, 5 and 14 kills).
   - No checkpoint, seeds 1-3: 10/12 (2 given up after 20 tries, 87 kills), 12/12 (12 kills), 12/12 (17 kills). Every finished job identical.
