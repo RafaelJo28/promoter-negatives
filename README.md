@@ -26,6 +26,7 @@ In file names, `v2` means the final Recipe D (low-GC promoters, 96 values), and 
 - `models/`: encoding helper
 - `configs/`: `config.yaml` (paths, seeds, limits) and `config_v2.yaml` (Recipe D settings)
 - `splits/`: the train, validation and test assignment of each promoter (no sequences)
+- `distsys/`: the distributed runner for the Distributed Systems course (section 5)
 - `tests/`: unit tests of the code above
 - `docs/decisions.md`: the decisions Nicholas made, and why
 
@@ -123,6 +124,33 @@ Keep the laptop open and on power. Each notebook saves finished work as it goes,
 | 15 | `paper_tables` | Writes the three LaTeX tables of the paper into `../figures/` | seconds |
 
 Each notebook reads files made by earlier steps and writes its results to `data/processed/v2/`. The order above comes from the files each step reads and writes. It was not re-run end to end, which would take roughly 20 hours by the times above (an estimate).
+
+## 5. Distributed runner (`distsys/`, `.venv-explain`, from this folder)
+
+The study trains many small networks and computes importance maps for them. `distsys/` runs that work on a pool of workers that may crash at any moment, and serves the trained networks behind replicas that may crash too. It runs on Windows, macOS and Linux. The decisions and measurements of December 2026 are in `docs/distsys_work_log.md`.
+
+What it does:
+
+- **Job queue with leases.** A worker claims a job and must send a heartbeat within the lease. A job whose worker went silent goes back to the queue, at most 3 tries. The attempt number is a fencing token: only the first attempt to commit counts, and a late duplicate is discarded.
+- **Checkpoints.** A training job saves its full state every epoch. A replacement worker resumes from it and produces bit-identical weights.
+- **Learning gate.** A real network with test AUROC below 0.75 is kept as `below_gate` and never rerun. Label-shuffled controls are not gated.
+- **Coordinator over the network.** `queue-server` owns the SQLite file, and workers on any machine call it over HTTP. It can be killed and restarted from its file while workers retry. Results and checkpoints go to one folder every worker can reach.
+- **Parallel ISM.** The 561 positions of a sequence are split into chunks, one job each, and merged afterwards. The result equals the single-process ISM in `explain/ism_importance.py`.
+- **Model service.** Replicas hold both study networks and answer score plus ISM for a sequence. Stateless load balancers check replica health every 2 s. A client moves to the next load balancer when one stops answering.
+
+Run it:
+
+```
+.venv-explain/bin/python -m pytest tests/test_distsys_*.py -q                 # all distsys tests
+.venv-explain/bin/python -m distsys.demo service                              # live failover demo, about 75 s
+.venv-explain/bin/python -m distsys.demo queue                                # live recovery demo, about 60 s
+.venv-explain/bin/python -m distsys.make_standin_arrays --out runs/standin    # stand-in data for the experiments
+caffeinate -is .venv-explain/bin/python -m distsys.run_full --plan checkpoint-sweep   # fault experiments, several hours
+.venv-explain/bin/python -m distsys.service_experiment --out runs/service --arrays data/processed/v2/train_arrays_C.npz \
+    --model-c data/processed/v2/runs/C_seed101.pt --model-d data/processed/v2/runs/D_seed201.pt
+```
+
+Workers on several machines: start `python -m distsys.cli queue-server --db runs/queue.db --port 8100 --host 0.0.0.0` on one machine. Then on every machine run `python -m distsys.cli worker --db http://THAT_MACHINE:8100 --results SHARED_FOLDER --arrays runs/standin`. `caffeinate -is` keeps a Mac awake; leave it out elsewhere.
 
 ## Rules
 
